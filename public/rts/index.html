@@ -68,6 +68,12 @@
   #tbar button { min-height: 40px; padding: 0 12px; font-size: 13px; border-radius: 8px; border: 1px solid #6b7280; background: rgba(17,24,39,.82); color: #e5e7eb; touch-action: manipulation; }
   #tbar button.ok { border-color: #4ade80; color: #052e16; background: #4ade80; font-weight: 700; padding: 0 18px; }
   #tbar button.on { border-color: #fde047; color: #fde047; background: rgba(60,50,10,.9); }
+  #tbar button.grp { min-width: 44px; padding: 0 8px; color: #93c5fd; } #tbar button.grp.has { border-color: #60a5fa; } #tbar button.grp small { color: #4ade80; font-size: 11px; margin-left: 3px; }
+  /* 触屏：选中单位摘要，点某一类只保留这一类 */
+  #selBar { flex-basis: 100%; display: none; gap: 5px; flex-wrap: wrap; }
+  #selBar.show { display: flex; }
+  #selBar button { min-height: 34px; padding: 0 10px; font-size: 12px; border-radius: 17px; border: 1px solid #4ade80; background: rgba(17,24,39,.85); color: #e5e7eb; touch-action: manipulation; }
+  #selBar button b { color: #4ade80; margin-left: 4px; }
   /* 小屏：横屏时侧栏收窄，竖屏时停靠到底部 */
   body.compact #side { width: 196px; padding: 6px 8px; }
   body.compact #sideTop { display: flex; gap: 6px; align-items: center; }
@@ -133,7 +139,7 @@
   </div>
 </div>
 <div id="tbar">
-  <button id="tbAll">全军</button><button id="tbAtk">攻击移动</button><button id="tbStop">停止</button><button id="tbUnload">卸载</button><button id="tbDesel">取消选择</button><button id="tbRepair">维修</button><button id="tbSell">出售</button><button id="tbOk" class="ok">确认</button><button id="tbCancel">取消放置</button><button id="tbHome">基地</button><button id="tbChat">聊天</button>
+  <div id="selBar"></div><button id="tbG1" class="grp">1</button><button id="tbG2" class="grp">2</button><button id="tbG3" class="grp">3</button><button id="tbAll">全军</button><button id="tbAtk">攻击移动</button><button id="tbStop">停止</button><button id="tbUnload">卸载</button><button id="tbDesel">取消选择</button><button id="tbRepair">维修</button><button id="tbSell">出售</button><button id="tbOk" class="ok">确认</button><button id="tbCancel">取消放置</button><button id="tbHome">基地</button><button id="tbChat">聊天</button>
 </div>
 <div id="chatBox"><button id="chatCh">全体</button><input id="chatIn" maxlength="120" placeholder="输入消息，回车发送" autocomplete="off"><button id="chatSend">发送</button></div>
 <div id="overlay">
@@ -160,7 +166,9 @@
       <span class="onlyMouse">· 左键选择 / 框选，右键移动或攻击，滚轮缩放<br></span>
       <span class="onlyTouch">· 点选己方单位，再点地面移动、点敌人攻击<br>
       · 单指拖动移动视野，双指捏合缩放<br>
-      · 长按约 0.3 秒后拖动可框选，双击单位选中同类，「全军」一键选中所有战斗单位<br>
+      · 长按约 0.3 秒后拖动可框选，双击单位选中同类，「全军」一键选中所有战斗单位<br>      · 双指轻点：取消选择，或取消正在进行的放置 / 打击 / 攻击移动<br>
+      · 编队按钮 1 / 2 / 3：长按保存当前部队，点一下选回来，再点一下镜头跳过去<br>
+      · 操作栏上方显示选中的兵种和数量，点某一类只保留这一类<br>
       · 放置建筑时拖动调整位置，点「确认放置」才会落地<br>
       · 长按生产按钮可取消生产<br></span>
       · 点击建造；建筑完成后再点一次按钮，在基地附近放置（船坞要放在水面上）<br>
@@ -2246,13 +2254,19 @@ function updSidebar() {
 }
 
 // ───────────────────────── 输入 ─────────────────────────
+// 点选时取离点击位置最近的单位（触屏的判定范围更大），单位优先于建筑
+function nearestUnit(wx, wy, ok, pad) {
+  let best = null, bd = 1e9;
+  for (const u of G.units) if (ok(u)) { const d = Math.hypot(u.x - wx, u.y - wy); if (d < u.def.r + pad + hitPad && d - u.def.r < bd) { bd = d - u.def.r; best = u; } }
+  return best;
+}
 function enemyAt(wx, wy) {
-  for (const u of G.units) if (hostile(u.team, ME) && !hid(u) && G.vis[uty(u) * MW + utx(u)] && Math.hypot(u.x - wx, u.y - wy) < u.def.r + 6 + hitPad) return u;
+  const u = nearestUnit(wx, wy, u => hostile(u.team, ME) && !hid(u) && G.vis[uty(u) * MW + utx(u)], 6); if (u) return u;
   const tx = (wx / TILE) | 0, ty = (wy / TILE) | 0; if (!inb(tx, ty)) return null;
   const b = G.bgrid[ty * MW + tx]; return b && hostile(b.team, ME) && b.seen ? b : null;
 }
 function ownAt(wx, wy) {
-  for (const u of G.units) if (u.team === ME && Math.hypot(u.x - wx, u.y - wy) < u.def.r + 5 + hitPad) return u;
+  const u = nearestUnit(wx, wy, u => u.team === ME, 5); if (u) return u;
   const tx = (wx / TILE) | 0, ty = (wy / TILE) | 0; if (!inb(tx, ty)) return null;
   const b = G.bgrid[ty * MW + tx]; return b && b.team === ME ? b : null;
 }
@@ -2346,7 +2360,7 @@ let pressTimer = 0;
 cv.addEventListener('touchstart', e => {
   e.preventDefault(); if (!G || G.over) return;
   if (AC && AC.state === 'suspended') AC.resume();
-  hitPad = 14 / zoom; clearTimeout(pressTimer);
+  hitPad = 26 / zoom; clearTimeout(pressTimer);
   if (e.touches.length === 1) {
     const p = tpos(e.touches[0]);
     if (placing || targetMode) { touch = { sx: p.x, sy: p.y, lx: p.x, ly: p.y, moved: false, aim: true }; return; }
@@ -2358,7 +2372,11 @@ cv.addEventListener('touchstart', e => {
       G.fx.push({ k: 'ring', x: mouse.drag.wx, y: mouse.drag.wy, c: '#4ade80', life: 0.4, max: 0.4 });
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch (x) {} }
     }, 280);
-  } else { mouse.drag = null; const c = centroid(e.touches); touch = { multi: true, lx: c.x, ly: c.y, dist: pinchDist(e.touches) }; }
+  } else {
+    mouse.drag = null; const c = centroid(e.touches);
+    if (touch && touch.multi) { touch.lx = c.x; touch.ly = c.y; touch.dist = pinchDist(e.touches); }
+    else touch = { multi: true, lx: c.x, ly: c.y, sx: c.x, sy: c.y, dist: pinchDist(e.touches), d0: pinchDist(e.touches), t0: performance.now(), moved: false };
+  }
 }, { passive: false });
 cv.addEventListener('touchmove', e => {
   e.preventDefault(); if (!G || !touch) return;
@@ -2366,7 +2384,7 @@ cv.addEventListener('touchmove', e => {
     const c = centroid(e.touches), d = pinchDist(e.touches);
     G.cam.x -= (c.x - touch.lx) / zoom; G.cam.y -= (c.y - touch.ly) / zoom; touch.lx = c.x; touch.ly = c.y;
     if (d && touch.dist) setZoom(zoom * d / touch.dist, c.x, c.y); else clampCam();
-    touch.dist = d; return;
+    touch.dist = d; if (Math.hypot(c.x - touch.sx, c.y - touch.sy) > 12 || (d && Math.abs(d - touch.d0) > 16)) touch.moved = true; return;
   }
   const p = tpos(e.touches[0]);
   if (!touch.moved && Math.hypot(p.x - touch.sx, p.y - touch.sy) > 8) { touch.moved = true; if (!touch.box) clearTimeout(pressTimer); }
@@ -2377,19 +2395,29 @@ cv.addEventListener('touchmove', e => {
 }, { passive: false });
 cv.addEventListener('touchend', e => {
   e.preventDefault(); clearTimeout(pressTimer); if (!G || !touch) return;
-  if (e.touches.length > 0) { const c = centroid(e.touches); touch = { multi: true, lx: c.x, ly: c.y, dist: pinchDist(e.touches) }; return; }
+  if (e.touches.length > 0) { if (touch.multi) { const c = centroid(e.touches); touch.lx = c.x; touch.ly = c.y; touch.dist = pinchDist(e.touches); } return; }
   const t = touch; touch = null;
-  if (t.multi || G.over) return;
+  if (t.multi) { if (!t.moved && performance.now() - t.t0 < 350 && !G.over) twoFingerTap(); return; }
+  if (G.over) return;
   if (t.aim) { if (!t.moved) aimAt(t.sx, t.sy, false); return; }
   if (t.box) { if (mouse.drag && mouse.drag.moved) finishSelect(); else mouse.drag = null; return; }
   if (!t.moved) tap(t.sx, t.sy);
 }, { passive: false });
 cv.addEventListener('touchcancel', () => { clearTimeout(pressTimer); touch = null; mouse.drag = null; });
 cv.addEventListener('wheel', e => { e.preventDefault(); if (!G || G.over) return; setZoom(zoom * Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); setMouse(e); }, { passive: false });
+// 双指轻点：有进行中的操作（放置建筑、选打击目标、攻击移动）就取消它，否则取消选择
+function twoFingerTap() {
+  if (placing || targetMode || amoveMode) { placing = null; targetMode = null; amoveMode = false; toast('已取消'); }
+  else if (G.sel.length) G.sel = [];
+  else return;
+  sfx('click'); if (navigator.vibrate) { try { navigator.vibrate(10); } catch (x) {} }
+}
 function tap(x, y) {
   setTouchMouse({ x, y }); const wx = mouse.wx, wy = mouse.wy;
   if (amoveMode) { command(wx, wy, true); amoveMode = false; return; }
-  const now = performance.now(), o = ownAt(wx, wy), harvToRef = o && ((o.isB && ((o.type === 'ref' && G.sel.some(u => u.type === 'harv')) || (o.hp < o.def.hp && G.sel.some(u => u.type === 'eng')))) || (!o.isB && o.def.seats && !G.sel.includes(o) && G.sel.some(u => !u.isB && u.def.cat === 'inf')));
+  const pad0 = hitPad; if (G.sel.some(e => !e.isB)) hitPad = 14 / zoom;      // 已经选着部队时，点己方单位的判定收紧，免得想移动却变成改选
+  const now = performance.now(), o = ownAt(wx, wy); hitPad = pad0;
+  const harvToRef = o && ((o.isB && ((o.type === 'ref' && G.sel.some(u => u.type === 'harv')) || (o.hp < o.def.hp && G.sel.some(u => u.type === 'eng')))) || (!o.isB && o.def.seats && !G.sel.includes(o) && G.sel.some(u => !u.isB && u.def.cat === 'inf')));
   if (o && !harvToRef) {
     if (!o.isB && lastTap.o === o && now - lastTap.t < 400) selectSameType(o); else G.sel = [o];
     lastTap = { t: now, o }; sfx('click'); return;
@@ -2397,6 +2425,29 @@ function tap(x, y) {
   if (G.sel.some(e => !e.isB) || prodSel()) command(wx, wy, false); else G.sel = [];
 }
 $('tbAll').onclick = () => { if (!G) return; G.sel = G.units.filter(u => u.team === ME && u.def.range && !u.dead); amoveMode = false; if (!G.sel.length) toast('还没有战斗单位'); else sfx('click'); };
+// 编队按钮：长按保存当前选中的部队，点一下选回来，已经选中时再点一下镜头跳过去（和键盘 Ctrl+数字 共用编队）
+function groupSave(n) {
+  const us = G.sel.filter(u => !u.isB && u.team === ME && !u.dead);
+  if (!us.length) { toast('先选中部队，再长按保存为编队 ' + n); sfx('err'); return; }
+  G.groups[n] = us; toast('编队 ' + n + ' 已保存（' + us.length + ' 个单位）'); sfx('ready');
+  if (navigator.vibrate) { try { navigator.vibrate(18); } catch (x) {} }
+}
+function groupRecall(n) {
+  G.groups[n] = (G.groups[n] || []).filter(u => !u.dead || u.gone);       // 坐在运兵车里的先留在编队里，下车后还能选回来
+  const g = G.groups[n].filter(u => !u.dead);
+  if (!g.length) { toast('编队 ' + n + ' 是空的：选中部队后长按此按钮保存'); sfx('err'); return; }
+  const same = G.sel.length === g.length && g.every(u => G.sel.includes(u));
+  if (same) { let x = 0, y = 0; for (const u of g) { x += u.x; y += u.y; } centerOn(x / g.length, y / g.length); }
+  else G.sel = g.slice();
+  amoveMode = false; sfx('click');
+}
+for (const n of ['1', '2', '3']) {
+  const el = $('tbG' + n); let timer = 0, saved = false;
+  el.addEventListener('touchstart', e => { e.preventDefault(); saved = false; clearTimeout(timer); timer = setTimeout(() => { saved = true; if (G) groupSave(n); }, 450); }, { passive: false });
+  el.addEventListener('touchend', e => { e.preventDefault(); clearTimeout(timer); if (!saved && G) groupRecall(n); }, { passive: false });
+  el.addEventListener('touchcancel', () => clearTimeout(timer));
+  el.onclick = () => G && groupRecall(n);                              // 触屏笔记本用鼠标点时也能用
+}
 $('tbOk').onclick = () => { if (!G) return; if (placing) tryPlaceAt(mouse.wx, mouse.wy); else if (targetMode) useTarget(mouse.wx, mouse.wy); };
 $('tbAtk').onclick = () => { amoveMode = !amoveMode; boxMode = false; };
 $('tbStop').onclick = () => G && stopSel();
@@ -2412,11 +2463,30 @@ $('chatSend').onclick = () => { chatSend($('chatIn').value, chatCh); closeChat()
 $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter') { chatSend($('chatIn').value, chatCh); closeChat(); } else if (e.key === 'Escape') closeChat(); });
 $('mpSay').addEventListener('keydown', e => { if (e.key === 'Enter') { chatSend($('mpSay').value, 'all'); $('mpSay').value = ''; } });
 cv.addEventListener('mousedown', () => { if ($('chatBox').style.display === 'flex') closeChat(); });
+// 选中单位摘要：按兵种分组显示数量，点某一类就只保留这一类
+let selSig = '';
+function updSelBar() {
+  const bar = $('selBar'), cnt = new Map();
+  if (!placing && !targetMode) for (const u of G.sel) if (!u.isB && u.team === ME && !u.dead) cnt.set(u.type, (cnt.get(u.type) || 0) + 1);
+  const sig = [...cnt].map(([t, n]) => t + n).join(',');
+  if (sig === selSig) return; selSig = sig;
+  bar.classList.toggle('show', cnt.size > 0); bar.innerHTML = '';
+  for (const [type, n] of [...cnt].sort((a, b) => b[1] - a[1])) {
+    const b = document.createElement('button'); b.innerHTML = UD[type].name + '<b>×' + n + '</b>';
+    if (cnt.size > 1) b.onclick = () => { G.sel = G.sel.filter(u => u.type === type); amoveMode = false; sfx('click'); };
+    bar.appendChild(b);
+  }
+}
 function updTouchBar() {
+  updSelBar();
   const hasU = G.sel.some(e => !e.isB), busy = placing || targetMode, ob = G.sel.length === 1 && G.sel[0].isB && G.sel[0].team === ME ? G.sel[0] : null;
   const show = (id, v) => { $(id).style.display = v ? '' : 'none'; };
   show('tbAtk', hasU && !busy); show('tbStop', hasU && !busy); show('tbUnload', !busy && G.sel.some(u => !u.isB && u.team === ME && u.load && u.def.seats)); show('tbDesel', G.sel.length && !busy); show('tbAll', !busy); show('tbOk', !!busy);
   show('tbChat', G.cfg.pvp && NET.role);
+  for (const n of ['1', '2', '3']) {
+    const el = $('tbG' + n), c = (G.groups[n] || []).filter(u => !u.dead && !u.gone).length, html = n + (c ? '<small>×' + c + '</small>' : '');
+    show('tbG' + n, !busy); if (el.innerHTML !== html) el.innerHTML = html; el.classList.toggle('has', c > 0);
+  }
   show('tbSell', ob && !busy); show('tbRepair', ob && ob.hp < ob.def.hp && !busy); show('tbCancel', !!busy);
   $('tbCancel').textContent = '取消'; $('tbOk').textContent = targetMode ? '确认打击' : '确认放置';
   $('tbAtk').classList.toggle('on', amoveMode); $('tbRepair').classList.toggle('on', !!(ob && ob.repairing));
