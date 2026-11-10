@@ -120,6 +120,7 @@
   <div id="help">
     <b>左键</b> 选择 / 框选　<b>右键</b> 移动 / 攻击<br>
     <b>A</b>+左键 攻击移动　<b>S</b> 停止<br>
+    步兵右键运兵车上车　<b>D</b> 卸载<br>
     <b>方向键</b> / 屏幕边缘 滚动　<b>滚轮</b> 缩放<br>
     <b>H</b> 回基地　
     <b>Ctrl+数字</b> 编队　<b>数字</b> 选编队<br>
@@ -131,7 +132,7 @@
   </div>
 </div>
 <div id="tbar">
-  <button id="tbAll">全军</button><button id="tbAtk">攻击移动</button><button id="tbStop">停止</button><button id="tbDesel">取消选择</button><button id="tbRepair">维修</button><button id="tbSell">出售</button><button id="tbOk" class="ok">确认</button><button id="tbCancel">取消放置</button><button id="tbHome">基地</button><button id="tbChat">聊天</button>
+  <button id="tbAll">全军</button><button id="tbAtk">攻击移动</button><button id="tbStop">停止</button><button id="tbUnload">卸载</button><button id="tbDesel">取消选择</button><button id="tbRepair">维修</button><button id="tbSell">出售</button><button id="tbOk" class="ok">确认</button><button id="tbCancel">取消放置</button><button id="tbHome">基地</button><button id="tbChat">聊天</button>
 </div>
 <div id="chatBox"><button id="chatCh">全体</button><input id="chatIn" maxlength="120" placeholder="输入消息，回车发送" autocomplete="off"><button id="chatSend">发送</button></div>
 <div id="overlay">
@@ -219,13 +220,19 @@ const UD = {
   mech:    { name: '战斗机甲', cat: 'veh', cost: 650,  hp: 260,  speed: 105, range: 5,   dmg: 12, rof: 0.28, wpn: 'bullet', r: 11, sight: 8,  from: 'fac', aa: true, fac: 'e' },
   rail:    { name: '磁轨坦克', cat: 'veh', cost: 1400, hp: 420,  speed: 66,  range: 9,   dmg: 90, rof: 2.4, wpn: 'rail',    r: 13, sight: 8,  from: 'fac', req: 'radar', fac: 'e' },
   heli:    { name: '武装直升机', cat: 'veh', q: 'air', dom: 'air', cost: 1200, hp: 220, speed: 120, range: 5,  dmg: 26, rof: 0.8, wpn: 'rocket', r: 12, sight: 8, from: 'air', aa: true },
-  gunboat: { name: '炮艇',     cat: 'veh', q: 'sea', dom: 'sea', cost: 700,  hp: 320, speed: 95,  range: 6,  dmg: 24, rof: 0.8, wpn: 'shell',  r: 12, sight: 8, from: 'yard', aa: true },
-  bship:   { name: '战列舰',   cat: 'veh', q: 'sea', dom: 'sea', cost: 2000, hp: 900, speed: 50,  range: 11, dmg: 90, rof: 3.5, wpn: 'arty',   r: 16, sight: 9, from: 'yard', req: 'radar', splash: 46 },
+  gunboat: { name: '炮艇',     cat: 'veh', q: 'sea', dom: 'sea', cost: 700,  hp: 320, speed: 95,  range: 6,  dmg: 24, rof: 0.8, wpn: 'shell',  r: 12, sight: 8, from: 'yard', aa: true, detect: 6 },
+  bship:   { name: '战列舰',   cat: 'veh', q: 'sea', dom: 'sea', cost: 2000, hp: 900, speed: 50,  range: 11, dmg: 90, rof: 3.5, wpn: 'arty',   r: 16, sight: 9, from: 'yard', req: 'radar', splash: 46, detect: 5 },
+  // 第 1 批新兵种（各国通用）
+  apc:     { name: '装甲运兵车', cat: 'veh', cost: 700,  hp: 360,  speed: 100, range: 4.5, dmg: 8,  rof: 0.3,  wpn: 'bullet', r: 12, sight: 7, from: 'fac', aa: true, seats: 5 },
+  mend:    { name: '维修车',   cat: 'veh', cost: 800,  hp: 260,  speed: 82,  r: 11, sight: 7, from: 'fac', req: 'radar', heal: 22 },
+  bomber:  { name: '轰炸机',   cat: 'veh', q: 'air', dom: 'air', cost: 1600, hp: 300, speed: 150, r: 14, sight: 7, from: 'air', req: 'tech', bomb: 5, dmg: 110 },
+  sub:     { name: '潜艇',     cat: 'veh', q: 'sea', dom: 'sea', cost: 1000, hp: 380, speed: 72,  range: 6.5, dmg: 85, rof: 3,   wpn: 'torp',   r: 12, sight: 7, from: 'yard', seaOnly: true, stealth: true },
 };
 const SUP = { name: '战术导弹', cost: 0 }, NUKE_T = 210, NUKE_R = 176;
 const MOD = { bullet: { inf: 1, veh: 0.25, bld: 0.2 }, shell: { inf: 0.45, veh: 1, bld: 0.75 }, rocket: { inf: 0.35, veh: 1.15, bld: 1 },
   tesla: { inf: 1, veh: 1, bld: 0.5 }, flame: { inf: 1.4, veh: 0.25, bld: 0.9 }, arty: { inf: 0.9, veh: 0.6, bld: 1.1 }, nuke: { inf: 1.5, veh: 0.9, bld: 1 }, flak: { inf: 0.5, veh: 1, bld: 0.3 },
-  snipe: { inf: 1.6, veh: 0.08, bld: 0.05 }, prism: { inf: 0.9, veh: 0.85, bld: 1 }, rail: { inf: 0.7, veh: 1.1, bld: 0.8 }, missile: { inf: 1, veh: 0.8, bld: 1.3 }, pulse: { inf: 1, veh: 0.8, bld: 0.2 } };
+  snipe: { inf: 1.6, veh: 0.08, bld: 0.05 }, prism: { inf: 0.9, veh: 0.85, bld: 1 }, rail: { inf: 0.7, veh: 1.1, bld: 0.8 }, missile: { inf: 1, veh: 0.8, bld: 1.3 }, pulse: { inf: 1, veh: 0.8, bld: 0.2 },
+  bomb: { inf: 0.9, veh: 0.85, bld: 1.3 }, torp: { inf: 0, veh: 1.3, bld: 0.6 } };
 const TC = [{ m: '#3b82f6', d: '#1e3a8a', l: '#93c5fd' }, { m: '#ef4444', d: '#7f1d1d', l: '#fca5a5' }, { m: '#22c55e', d: '#14532d', l: '#86efac' }, { m: '#eab308', d: '#713f12', l: '#fde68a' }, { m: '#a8a29e', d: '#57534e', l: '#e7e5e4' }];
 const NEUTRAL = 4, TN = ['蓝', '红', '绿', '黄'];
 // 国家：各有一项特性和几种专属兵种
@@ -253,7 +260,10 @@ const ally = t => G.cfg.ally ? G.cfg.ally[t] : t;                        // 同�
 const hostile = (a, b) => a !== b && a < 4 && b < 4 && ally(a) !== ally(b);
 const friendly = t => t < 4 && ally(t) === ally(ME);
 const isAir = e => !e.isB && e.def.dom === 'air';
-const canHit = (a, e) => isAir(e) ? !!a.def.aa : !a.def.aaOnly;
+const canHit = (a, e) => a.def.seaOnly ? (e.isB ? !!e.def.water : e.def.dom === 'sea') : isAir(e) ? !!a.def.aa : !a.def.aaOnly;
+// 潜艇平时隐身：开火后暴露几秒，或被敌方带侦测能力的舰船 / 雷达站发现。u.spot 由房主每帧算好，联机时随快照下发
+const hid = e => !e.isB && !!e.def.stealth && !e.spot;
+const cargoN = u => u.cargo ? u.cargo.length : 0;
 // 战役关卡
 const MISSIONS = [
   { name: '一 · 滩头阵地', brief: '摧毁敌方前哨基地。本关只能使用基础科技。', obj: '摧毁敌方所有建筑', cfg: { level: 0, size: 56, sea: false }, ban: ['radar', 'tech', 'tesla', 'silo', 'air', 'flak', 'yard'] },
@@ -271,7 +281,7 @@ function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = 
 
 let G = null, VW = 0, VH = 0, paused = false, muted = false;
 let ME = 0, DPR = 1;   // 本机玩家的阵营：单机和房主是 0（蓝），联机加入方是 1（红）
-const NET = { role: null, ws: null, code: '', slot: 0, slots: [], facs: {}, chat: [], msgs: {}, fx: [], tk: 0, ents: new Map(), oreSent: null, tSnap: 0, iv: 133 };
+const NET = { gone: [], role: null, ws: null, code: '', slot: 0, slots: [], facs: {}, chat: [], msgs: {}, fx: [], tk: 0, ents: new Map(), oreSent: null, tSnap: 0, iv: 133 };
 const mouse = { x: 0, y: 0, wx: 0, wy: 0, inside: false, onCanvas: false, drag: null };
 const keys = {};
 let placing = null, targetMode = null, amoveMode = false, boxMode = false, hitPad = 0, lastTouchT = -1e9, zoom = 1;
@@ -495,6 +505,8 @@ function mkUnit(team, type, x, y) {
   const def = UD[type];
   const u = { id: nextId++, team, type, def, x, y, hp: def.hp, angle: team ? Math.PI * 0.75 : -Math.PI / 4, tAngle: 0, cd: 0, scan: Math.random() * 0.4, repath: 0,
     order: 'idle', path: null, dest: null, target: null, auto: false, moving: false, load: 0, hs: 'seek', wait: 0, oreT: null, ref: null, wave: false, dead: false, xp: 0, rank: 0, cap: null };
+  if (def.seats) u.cargo = [];
+  if (def.bomb) { u.ammo = 1; u.rearm = 0; }
   u.tAngle = u.angle; G.units.push(u); return u;
 }
 function mkBld(team, type, tx, ty) {
@@ -512,15 +524,37 @@ function distTo(a, e) {
 }
 function findTarget(src, range) {
   let best = null, bd = range;
-  for (const e of G.units) if (hostile(e.team, src.team) && !e.dead && canHit(src, e)) { const d = Math.hypot(src.x - e.x, src.y - e.y); if (d < bd) { bd = d; best = e; } }
-  if (!src.isB) for (const e of G.blds) if (hostile(e.team, src.team) && !e.dead) { const d = distTo(src, e) + 40; if (d < bd) { bd = d; best = e; } }
+  for (const e of G.units) if (hostile(e.team, src.team) && !e.dead && !hid(e) && canHit(src, e)) { const d = Math.hypot(src.x - e.x, src.y - e.y); if (d < bd) { bd = d; best = e; } }
+  if (!src.isB) for (const e of G.blds) if (hostile(e.team, src.team) && !e.dead && canHit(src, e)) { const d = distTo(src, e) + 40; if (d < bd) { bd = d; best = e; } }
   return best;
 }
 function orderMove(u, tx, ty, amove) {
-  u.dest = [tx, ty]; u.path = null; u.target = null; u.auto = false; u.cap = null;
-  if (u.type === 'harv') u.hs = 'manual'; else u.order = amove ? 'amove' : 'move';
+  u.dest = [tx, ty]; u.path = null; u.target = null; u.auto = false; u.cap = null; u.board = null;
+  if (u.type === 'harv') u.hs = 'manual'; else u.order = amove && !u.def.bomb ? 'amove' : 'move';
 }
-function orderAttack(u, t) { if (!u.def.range || !canHit(u, t)) return; u.order = 'attack'; u.target = t; u.auto = false; u.path = null; }
+function orderAttack(u, t) {
+  if (u.def.bomb) { if (!isAir(t)) { u.target = t; u.order = 'attack'; u.path = null; u.board = null; } return; }
+  if (!u.def.range || !canHit(u, t) || hid(t)) return; u.order = 'attack'; u.target = t; u.auto = false; u.path = null; u.board = null;
+}
+// 步兵登上己方运兵车
+function orderBoard(u, apc) { if (u.def.cat !== 'inf' || u.team !== apc.team) return; u.board = apc; u.target = null; u.cap = null; u.path = null; u.order = 'idle'; }
+function boardNow(u, apc) {
+  apc.cargo.push(u); apc.load = apc.cargo.length; u.dead = true; u.gone = true; u.board = null; u.target = null; u.path = null; u.dest = null; u.cap = null; u.order = 'idle';
+  if (NET.role === 'host') NET.gone.push(u.id);
+  if (apc.team === ME) sfx('click', apc.x, apc.y);
+}
+// 卸下乘员，放在车旁的空地上；车被击毁时乘员带伤逃出
+function unloadApc(apc, hurt) {
+  if (!apc.cargo || !apc.cargo.length) return;
+  const tiles = spreadTiles(utx(apc), uty(apc), apc.cargo.length + 2, pass);
+  apc.cargo.forEach((u, i) => {
+    const t = tiles[Math.min(i, tiles.length - 1)] || [utx(apc), uty(apc)];
+    Object.assign(u, { dead: false, gone: false, x: t[0] * TILE + 16, y: t[1] * TILE + 16, order: 'idle', path: null, dest: null, target: null, wave: apc.wave });
+    if (hurt) u.hp = Math.max(1, u.hp * 0.5);
+    G.units.push(u);
+  });
+  apc.cargo = []; apc.load = 0;
+}
 function orderCapture(u, b) { u.cap = b; u.dest = [(b.x / TILE) | 0, (b.y / TILE) | 0]; u.path = null; u.order = 'idle'; }
 function orderStop(u) { u.path = null; u.target = null; u.dest = null; u.cap = null; if (u.type === 'harv') { u.hs = 'wait'; u.wait = 8; } else u.order = 'idle'; }
 
@@ -548,6 +582,7 @@ function damage(t, amt, src) {
 }
 function kill(e) {
   e.dead = true; addWreck(e);
+  if (e.cargo && e.cargo.length) { if (isAir(e) || G.terrain[uty(e) * MW + utx(e)]) { for (const c of e.cargo) G.stats[c.team].lu++; e.cargo = []; } else unloadApc(e, true); }
   const st = G.stats[e.team]; if (e.isB) st.lb++; else st.lu++;
   if (e.isB) { for (let y = e.ty; y < e.ty + e.h; y++) for (let x = e.tx; x < e.tx + e.w; x++) G.bgrid[y * MW + x] = null;
     for (let i = 0; i < e.w * e.h + 1; i++) G.fx.push({ k: 'boom', x: e.x + (Math.random() - .5) * e.w * 26, y: e.y + (Math.random() - .5) * e.h * 26, r: 26, life: 0.5 + Math.random() * 0.3, max: 0.8 }); }
@@ -563,6 +598,7 @@ function splashDamage(x, y, r, base, wpn, src, team, ff) {
 function fire(src, t, def) {
   const base = def.dmg * (1 + (src.rank || 0) * 0.25) * (!src.isB && src.def.cat === 'veh' && facOf(src.team) === 'r' ? 1.2 : 1), dmg = base * MOD[def.wpn][entCat(t)];
   const a = Math.atan2(t.y - src.y, t.x - src.x), mx = src.x + Math.cos(a) * 12, my = src.y + Math.sin(a) * 12;
+  if (src.def.stealth) src.revealT = G.time + 3;                       // 潜艇开火会暴露位置
   let hx = t.x, hy = t.y; if (t.isB) { hx = clamp(src.x, t.tx * TILE + 4, (t.tx + t.w) * TILE - 4); hy = clamp(src.y, t.ty * TILE + 4, (t.ty + t.h) * TILE - 4); }
   switch (def.wpn) {
     case 'bullet': damage(t, dmg, src); G.fx.push({ k: 'line', x1: mx, y1: my, x2: t.x + (Math.random() - .5) * 8, y2: t.y + (Math.random() - .5) * 8, life: 0.07 }); sfx('gun', src.x, src.y); break;
@@ -587,7 +623,7 @@ function fire(src, t, def) {
     case 'pulse': splashDamage(src.x, src.y, def.range * TILE, base, 'pulse', src, src.team); G.fx.push({ k: 'pulse', x: src.x, y: src.y, r: def.range * TILE, life: 0.5, max: 0.5 }); sfx('zap', src.x, src.y); break;
     case 'missile': G.projs.push({ x: mx, y: my, tx: hx, ty: hy, target: null, base, wpn: 'missile', splash: def.splash, speed: 190, src, team: src.team }); sfx('shell', src.x, src.y); break;
     case 'arty': G.fx.push({ k: 'flash', x: mx, y: my, a, life: 0.08, max: 0.08 }); G.projs.push({ x: mx, y: my, tx: hx, ty: hy, target: null, base, wpn: 'arty', splash: def.splash, speed: 230, src, team: src.team }); sfx('shell', src.x, src.y); break;
-    default: G.fx.push({ k: 'flash', x: mx, y: my, a, life: 0.07, max: 0.07 }); G.projs.push({ x: mx, y: my, tx: t.x, ty: t.y, target: t, base, wpn: def.wpn, speed: def.wpn === 'rocket' ? 260 : 440, src, team: src.team }); sfx('shell', src.x, src.y);
+    default: G.fx.push({ k: 'flash', x: mx, y: my, a, life: 0.07, max: 0.07 }); G.projs.push({ x: mx, y: my, tx: t.x, ty: t.y, target: t, base, wpn: def.wpn, speed: def.wpn === 'rocket' ? 260 : def.wpn === 'torp' ? 200 : 440, src, team: src.team }); sfx('shell', src.x, src.y);
   }
 }
 function captureBld(b, team) {
@@ -637,9 +673,12 @@ function updUnit(u, dt) {
   u.cd -= dt; u.scan -= dt; u.repath -= dt; u.moving = false;
   if (u.type === 'harv') return updHarv(u, dt);
   if ((u.def.regen || u.rank === 2) && u.hp < u.def.hp) u.hp = Math.min(u.def.hp, u.hp + (u.def.regen || 3) * dt);
+  if (u.board) return updBoard(u, dt);
   if (u.type === 'eng') return updEng(u, dt);
+  if (u.def.heal) return updMend(u, dt);
+  if (u.def.bomb) return updBomber(u, dt);
   const d = u.def, rng = d.range + (d.cat === 'veh' && facOf(u.team) === 'n' ? 1 : 0);
-  if (u.target && (u.target.dead || !hostile(u.target.team, u.team))) { u.target = null; u.path = null; if (u.order === 'attack') u.order = 'idle'; }
+  if (u.target && (u.target.dead || !hostile(u.target.team, u.team) || hid(u.target))) { u.target = null; u.path = null; if (u.order === 'attack') u.order = 'idle'; }
   if (!u.target && u.order !== 'move' && u.scan <= 0) {
     u.scan = 0.3 + Math.random() * 0.2;
     const t = findTarget(u, (rng + (u.order === 'amove' ? 2.5 : 1.5)) * TILE);
@@ -668,6 +707,64 @@ function updUnit(u, dt) {
   }
 }
 
+function updBoard(u, dt) {
+  const a = u.board;
+  if (a.dead || a.team !== u.team || cargoN(a) >= a.def.seats) { u.board = null; u.path = null; return; }
+  if (Math.hypot(a.x - u.x, a.y - u.y) < a.def.r + u.def.r + 10) return boardNow(u, a);
+  if (u.repath <= 0 || !u.path || !u.path.length) { u.path = pathTo(u, utx(a), uty(a)); u.repath = 0.5; }
+  moveUnit(u, dt); u.tAngle = u.angle;
+}
+// 维修车：自动修理附近受损的己方车辆；空闲时会主动靠过去
+function updMend(u, dt) {
+  const R = 3 * TILE;
+  if (u.scan <= 0) {
+    u.scan = 0.5; let best = null, bs = 1e9;
+    for (const o of G.units) if (o !== u && o.team === u.team && !o.dead && o.def.cat === 'veh' && o.hp < o.def.hp) {
+      const d = Math.hypot(o.x - u.x, o.y - u.y); if (d < 7 * TILE) { const s = d + o.hp / o.def.hp * 100; if (s < bs) { bs = s; best = o; } }
+    }
+    u.target = best;
+  }
+  const t = u.target;
+  if (t && !t.dead && t.hp < t.def.hp) {
+    const d = Math.hypot(t.x - u.x, t.y - u.y);
+    if (d < R) {
+      t.hp = Math.min(t.def.hp, t.hp + u.def.heal * dt);
+      if (u.cd <= 0) { u.cd = 0.45; G.fx.push({ k: 'beam', x1: u.x, y1: u.y, x2: t.x, y2: t.y, c: '74,222,128', w: 1.6, life: 0.3, max: 0.3 }); }
+      u.tAngle = Math.atan2(t.y - u.y, t.x - u.x);
+    } else if (u.order === 'idle' && d < 7 * TILE) {
+      if (u.repath <= 0 || !u.path || !u.path.length) { u.path = pathTo(u, utx(t), uty(t)); u.repath = 0.8; }
+      moveUnit(u, dt); u.tAngle = u.angle; return;
+    }
+  } else u.target = null;
+  if (u.order === 'move' || u.order === 'amove') {
+    if (!u.path) u.path = pathTo(u, u.dest[0], u.dest[1]);
+    if (!moveUnit(u, dt)) { u.order = 'idle'; u.path = null; }
+    u.tAngle = u.angle;
+  }
+}
+// 轰炸机：飞到目标上空投下一串炸弹，然后回机场装弹；没有机场就在原地慢慢补给
+function updBomber(u, dt) {
+  const fly = (x, y) => { const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy), st = u.def.speed * dt * (facOf(u.team) === 'e' ? 1.15 : 1); u.angle = Math.atan2(dy, dx); u.tAngle = u.angle; u.moving = true; if (d <= st) { u.x = x; u.y = y; return true; } u.x += dx / d * st; u.y += dy / d * st; return false; };
+  const t = u.target;
+  if (t && (t.dead || !hostile(t.team, u.team))) { u.target = null; if (u.order === 'attack') u.order = 'idle'; }
+  if (u.ammo > 0 && u.target) {
+    const t = u.target, hx = t.isB ? clamp(u.x, t.tx * TILE, (t.tx + t.w) * TILE) : t.x, hy = t.isB ? clamp(u.y, t.ty * TILE, (t.ty + t.h) * TILE) : t.y;
+    if (Math.hypot(hx - u.x, hy - u.y) > TILE * 1.2) { fly(hx, hy); return; }
+    const a = u.angle, base = u.def.dmg * (1 + (u.rank || 0) * 0.25);
+    for (let i = 0; i < u.def.bomb; i++) {
+      const k = (i - (u.def.bomb - 1) / 2) * 20, bx = t.x + Math.cos(a) * k + (Math.random() - .5) * 10, by = t.y + Math.sin(a) * k + (Math.random() - .5) * 10;
+      G.projs.push({ x: u.x + Math.cos(a) * k * 0.3, y: u.y + Math.sin(a) * k * 0.3 - 6, tx: bx, ty: by, target: null, base, wpn: 'bomb', splash: 40, speed: 150 - i * 8, src: u, team: u.team });
+    }
+    sfx('shell', u.x, u.y); u.ammo = 0; u.target = null; u.order = 'idle'; u.path = null; return;
+  }
+  if (u.ammo <= 0 && !(u.order === 'move' && u.dest)) {
+    let home = null, bd = 1e9;
+    for (const b of G.blds) if (b.team === u.team && b.type === 'air' && !b.dead) { const d = Math.hypot(b.x - u.x, b.y - u.y); if (d < bd) { bd = d; home = b; } }
+    if (home) { if (!fly(home.x, home.y - 6)) return; u.rearm += dt; if (u.rearm >= 6) { u.ammo = 1; u.rearm = 0; if (u.team === ME) tell(ME, u.def.name + ' 已装弹完毕'); } return; }
+    u.rearm += dt * 0.3; if (u.rearm >= 6) { u.ammo = 1; u.rearm = 0; }
+  }
+  if (u.order === 'move' && u.dest) { if (fly(u.dest[0] * TILE + 16, u.dest[1] * TILE + 16)) { u.order = 'idle'; u.dest = null; } }
+}
 function updEng(u, dt) {
   const b = u.cap;
   if (b) {
@@ -815,7 +912,7 @@ function updBld(b, dt) {
   if (!b.def.range || ((b.type === 'tesla' || b.def.lp) && T.lowPower)) return;
   b.cd -= dt; b.scan -= dt;
   const range = b.def.range * TILE;
-  if (b.target && (b.target.dead || !hostile(b.target.team, b.team) || distTo(b, b.target) > range)) b.target = null;
+  if (b.target && (b.target.dead || !hostile(b.target.team, b.team) || hid(b.target) || distTo(b, b.target) > range)) b.target = null;
   if (!b.target && b.scan <= 0) { b.scan = 0.3; b.target = findTarget(b, range); }
   if (b.target) { b.tAngle = Math.atan2(b.target.y - b.y, b.target.x - b.x); if (b.cd <= 0) { fire(b, b.target, b.def); b.cd = b.def.rof * (T.lowPower ? 2.5 : 1); } }
 }
@@ -870,20 +967,38 @@ function aiThink(T) {
     if (!p.type) { const w = aiNext(T); if (w) startBld(T, w); }
     else if (p.ready) { const s = aiSpot(T, p.type); if (s) placeBld(T, p.type, s[0], s[1]); else { ai.fail[p.type] = (ai.fail[p.type] || 0) + 1; T.money += p.paid; T.prod.bld = { type: null, progress: 0, paid: 0, ready: false }; } }
   }
-  const mine = G.units.filter(u => u.team === id && !u.dead), harvs = mine.filter(u => u.type === 'harv').length, army = mine.filter(u => u.type !== 'harv' && u.type !== 'eng');
+  const mine = G.units.filter(u => u.team === id && !u.dead), harvs = mine.filter(u => u.type === 'harv').length, army = mine.filter(u => u.type !== 'harv' && u.type !== 'eng' && !u.def.bomb);
   const cap = Math.min(ai.cap, 4 + G.time / ai.pace), cnt = f => mine.filter(f).length;
   if (h.fac && !T.prod.veh.queue.length) {
     if (h.ref && harvs < Math.min(3, h.ref + (lv > 0 ? 1 : 0))) T.prod.veh.queue.push('harv');
     else if (army.length < cap && T.money > 500) {
-      const F = facOf(id), vp = ['ltank', 'ltank', 'jeep']; if (h.radar) vp.push('htank', 'arty'); if (h.tech) vp.push('mammoth', 'htank');
+      const F = facOf(id), vp = ['ltank', 'ltank', 'jeep']; if (h.radar) vp.push('htank', 'arty');
+      if (lv > 0 && cnt(u => u.def.seats) < lv) vp.push('apc');
+      if (h.radar && cnt(u => u.def.heal) < 1 + lv) vp.push('mend'); if (h.tech) vp.push('mammoth', 'htank');
       if (F === 'e') vp.push('mech', 'mech'); if (h.radar) vp.push({ n: 'prism', r: 'v3', e: 'rail' }[F]); if (h.tech && F === 'r') vp.push('apoc');
       T.prod.veh.queue.push(vp[(Math.random() * vp.length) | 0]);
     }
   }
   if (h.bar && !T.prod.inf.queue.length && army.length < cap && T.money > 150) { const ip = ['rifle', 'rifle', 'rocket', 'rocket', 'flame']; if (h.radar && facOf(id) === 'n') ip.push('sniper'); if (h.radar && facOf(id) === 'r') ip.push('ttroop', 'ttroop'); T.prod.inf.queue.push(ip[(Math.random() * ip.length) | 0]); }
   for (const b of G.blds) if (b.team === id && b.hp < b.def.hp * 0.7) b.repairing = true;
-  if (h.yard && !T.prod.sea.queue.length && cnt(u => u.def.dom === 'sea') < 2 + lv * 2 && T.money > 900) T.prod.sea.queue.push(h.radar && Math.random() < 0.35 ? 'bship' : 'gunboat');
-  if (h.air && !T.prod.air.queue.length && cnt(u => u.type === 'heli') < 1 + lv * 2 && T.money > 1500) T.prod.air.queue.push('heli');
+  if (h.yard && !T.prod.sea.queue.length && cnt(u => u.def.dom === 'sea') < 2 + lv * 2 && T.money > 900) { const r = Math.random(); T.prod.sea.queue.push(h.radar && r < 0.3 ? 'bship' : r < 0.55 ? 'sub' : 'gunboat'); }
+  if (h.air && !T.prod.air.queue.length && T.money > 1500) {
+    if (h.tech && lv > 0 && cnt(u => u.def.bomb) < lv && Math.random() < 0.5) T.prod.air.queue.push('bomber');
+    else if (cnt(u => u.type === 'heli') < 1 + lv * 2) T.prod.air.queue.push('heli');
+  }
+  // 轰炸机：装好弹就挑敌方最值钱的建筑群去炸
+  for (const u of mine) if (u.def.bomb && u.ammo > 0 && !u.target && Math.random() < 0.3) {
+    const pb = G.blds.filter(b => hostile(b.team, id) && !b.dead); let best = null, bs = 0;
+    for (const b of pb) { let sc = 0; for (const o of pb) if (Math.hypot(o.x - b.x, o.y - b.y) < 80) sc += o.def.cost || 1500; if (sc > bs) { bs = sc; best = b; } }
+    if (best) orderAttack(u, best);
+  }
+  // 运兵车：在家时装上闲着的步兵，跟着进攻波次出发，接敌后放下步兵
+  for (const a of mine) if (a.def.seats) {
+    if (!a.wave && cargoN(a) < a.def.seats) {
+      const want = a.def.seats - cargoN(a) - mine.filter(u => u.board === a).length;
+      if (want > 0) for (const u of mine.filter(u => u.def.cat === 'inf' && u.type !== 'eng' && !u.wave && !u.board && u.order === 'idle' && !u.target && Math.hypot(u.x - a.x, u.y - a.y) < 12 * TILE).slice(0, want)) orderBoard(u, a);
+    } else if (a.wave && cargoN(a) && (a.target || a.order === 'idle') && !G.terrain[uty(a) * MW + utx(a)]) unloadApc(a);
+  }
   // 派工程师去占中立油井
   const oils = G.blds.filter(b => b.type === 'oil' && b.team === NEUTRAL && !b.dead), engs = mine.filter(u => u.type === 'eng');
   if (h.bar && oils.length && !engs.length && !T.prod.inf.queue.includes('eng') && G.time > 150 && T.money > 1200 && Math.random() < 0.08) T.prod.inf.queue.push('eng');
@@ -894,8 +1009,8 @@ function aiThink(T) {
     if (best) launchNuke(id, best.x, best.y);
   }
   ai.waveT -= 1;
-  const home = army.filter(u => !u.wave);
-  if (ai.waveT <= 0 && home.length >= ai.waveSize) {
+  const home = army.filter(u => !u.wave), homeN = home.length + home.reduce((n, u) => n + cargoN(u), 0);   // 车里的步兵也算兵力
+  if (ai.waveT <= 0 && homeN >= ai.waveSize) {
     const tg = aiTarget(T);
     if (tg) { for (const u of home.slice(0, ai.waveSize)) { u.wave = true; orderMove(u, tg[0], tg[1], true); } ai.waveSize = Math.min(ai.waveSize + 2, ai.maxWave); ai.waveT = ai.interval; }
   }
@@ -916,11 +1031,20 @@ function updFog() {
 }
 
 // ───────────────────────── 主循环 ─────────────────────────
+// 隐身单位是否被发现：刚开过火，或在敌方侦测舰船 / 雷达站的范围内
+function updSpot() {
+  for (const u of G.units) {
+    if (!u.def.stealth || u.dead) continue;
+    u.spot = G.time < (u.revealT || 0) || G.units.some(o => !o.dead && o.def.detect && hostile(o.team, u.team) && Math.hypot(o.x - u.x, o.y - u.y) < o.def.detect * TILE)
+      || G.blds.some(b => !b.dead && b.type === 'radar' && hostile(b.team, u.team) && distTo(u, b) < 6 * TILE);
+  }
+}
 function tick(dt) {
   G.time += dt;
   G.ugrid = new Map();
   for (const u of G.units) { const i = uty(u) * MW + utx(u), c = G.ugrid.get(i); if (c) c.push(u); else G.ugrid.set(i, [u]); }
   for (const T of G.teams) updTeam(T, dt);
+  updSpot();
   for (const u of G.units) if (!u.dead) updUnit(u, dt);
   separate();
   for (const b of G.blds) if (!b.dead) updBld(b, dt);
@@ -1085,7 +1209,8 @@ function fullState() {
   const rid = e => e && !e.dead ? e.id : null;
   return { v: 4, dead: G.dead, points: G.points, score: G.score, surv: G.surv, cfg: G.cfg, time: G.time, nextId, zoom, cam: G.cam, teams: G.teams, ais: G.ais, stats: G.stats, nukes: G.nukes, crates: G.crates, crateT: G.crateT, oreT: G.oreT,
     terrain: Array.from(G.terrain), ore: Array.from(G.ore, Math.round), exp: Array.from(G.exp),
-    units: G.units.filter(u => !u.dead).map(u => Object.assign({}, u, { def: undefined, target: rid(u.target), cap: rid(u.cap), ref: rid(u.ref) })),
+    units: G.units.filter(u => !u.dead).map(u => Object.assign({}, u, { def: undefined, target: rid(u.target), cap: rid(u.cap), ref: rid(u.ref), board: rid(u.board),
+      cargo: u.cargo ? u.cargo.map(c => Object.assign({}, c, { def: undefined, target: null, cap: null, ref: null, board: null })) : undefined })),
     blds: G.blds.filter(b => !b.dead).map(b => Object.assign({}, b, { def: undefined, target: null })),
     groups: Object.fromEntries(Object.entries(G.groups).map(([k, v]) => [k, v.map(u => u.id)])) };
 }
@@ -1096,8 +1221,8 @@ function restore(d) {
   zoom = d.zoom || 1; nextId = d.nextId;
   const byId = new Map();
   for (const b of d.blds) { b.def = BD[b.type]; G.blds.push(b); byId.set(b.id, b); for (let y = b.ty; y < b.ty + b.h; y++) for (let x = b.tx; x < b.tx + b.w; x++) G.bgrid[y * MW + x] = b; }
-  for (const u of d.units) { u.def = UD[u.type]; G.units.push(u); byId.set(u.id, u); }
-  for (const u of G.units) { u.target = byId.get(u.target) || null; u.cap = byId.get(u.cap) || null; u.ref = byId.get(u.ref) || null; if (u.type === 'harv' && u.hs === 'toRef' && !u.ref) u.hs = 'return'; }
+  for (const u of d.units) { u.def = UD[u.type]; if (u.cargo) for (const c of u.cargo) c.def = UD[c.type]; G.units.push(u); byId.set(u.id, u); }
+  for (const u of G.units) { u.board = byId.get(u.board) || null; u.target = byId.get(u.target) || null; u.cap = byId.get(u.cap) || null; u.ref = byId.get(u.ref) || null; if (u.type === 'harv' && u.hs === 'toRef' && !u.ref) u.hs = 'return'; }
   for (const k in d.groups) G.groups[k] = d.groups[k].map(id => byId.get(id)).filter(Boolean);
   return byId;
 }
@@ -1124,8 +1249,13 @@ function doAct(team, a) {
   const noBld = () => ({ type: null, progress: 0, paid: 0, ready: false });
   switch (a.t) {
     case 'cmd': {
-      const units = (a.ids || []).map(mine).filter(u => u && !u.isB); if (!units.length) return;
-      let tgt = a.tgt != null ? ents.get(a.tgt) : null; if (tgt && (tgt.dead || !hostile(tgt.team, team))) tgt = null;
+      let units = (a.ids || []).map(mine).filter(u => u && !u.isB); if (!units.length) return;
+      let tgt = a.tgt != null ? ents.get(a.tgt) : null;
+      if (tgt && !tgt.dead && tgt.team === team && tgt.def.seats) {          // 右键己方运兵车：步兵上车，其余单位跟过去
+        for (const u of units) if (u.def.cat === 'inf') orderBoard(u, tgt);
+        units = units.filter(u => u.def.cat !== 'inf' && u !== tgt); if (!units.length) return; tgt = null;
+      }
+      if (tgt && (tgt.dead || !hostile(tgt.team, team) || hid(tgt))) tgt = null;
       const tx = clamp((a.wx / TILE) | 0, 0, MW - 1), ty = clamp((a.wy / TILE) | 0, 0, MH - 1);
       if (tgt) { for (const u of units) { if (u.type === 'eng') { if (tgt.isB) orderCapture(u, tgt); } else orderAttack(u, tgt); } return; }
       const own = G.bgrid[ty * MW + tx], onOre = G.ore[ty * MW + tx] > 0, rest = [];
@@ -1143,6 +1273,7 @@ function doAct(team, a) {
       return;
     }
     case 'stop': for (const id of a.ids || []) { const u = mine(id); if (u && !u.isB) orderStop(u); } return;
+    case 'unload': for (const id of a.ids || []) { const u = mine(id); if (u && u.cargo && !G.terrain[uty(u) * MW + utx(u)]) unloadApc(u); } return;
     case 'rally': { const b = mine(a.id); if (b && b.isB) b.rally = [clamp(a.tx | 0, 0, MW - 1), clamp(a.ty | 0, 0, MH - 1)]; return; }
     case 'build': { const d = BD[a.type]; if (d && d.cost && T.has.cy && !T.prod.bld.type && reqOK(T, d) && !banned(a.type) && !(d.fac && d.fac !== facOf(team)) && !(a.type === 'silo' && T.has.silo)) startBld(T, a.type); return; }
     case 'cancelBld': { const p = T.prod.bld; if (p.type === a.type) { T.money += p.paid; T.prod.bld = noBld(); } return; }
@@ -1257,12 +1388,12 @@ function guestStart(d) {
 }
 function sendSnap() {
   const R = Math.round;
-  const u = G.units.map(u => [u.id, u.team, UT.indexOf(u.type), R(u.x), R(u.y), Math.ceil(u.hp), R(u.angle * 100), R(u.tAngle * 100), u.rank, R(u.load)]);
+  const u = G.units.map(u => [u.id, u.team, UT.indexOf(u.type), R(u.x), R(u.y), Math.ceil(u.hp), R(u.angle * 100), R(u.tAngle * 100), u.rank, R(u.load), u.spot ? 1 : 0, u.ammo === 0 ? 1 : 0]);
   const b = G.blds.map(b => [b.id, b.team, BT.indexOf(b.type), b.tx, b.ty, Math.ceil(b.hp), R(b.tAngle * 100), b.repairing ? 1 : 0, b.rally ? b.rally[0] : -1, b.rally ? b.rally[1] : -1]);
   const p = G.projs.map(p => [R(p.x), R(p.y), WPN.indexOf(p.wpn), R((p.a || 0) * 100)]);
   const ore = []; for (let i = 0; i < N; i++) { const v = G.ore[i], o = NET.oreSent[i]; if (Math.abs(v - o) > 60 || (v <= 0) !== (o <= 0)) { ore.push(i, R(v)); NET.oreSent[i] = v; } }
-  netSend({ t: 's', time: G.time, teams: G.teams, stats: G.stats, u, b, p, ore, nukes: G.nukes, crates: G.crates, fx: NET.fx, msgs: NET.msgs, dead: G.dead, points: G.points, score: G.score, surv: G.surv, over: G.over, winner: G.winner });
-  NET.fx = []; NET.msgs = {};
+  netSend({ t: 's', time: G.time, teams: G.teams, stats: G.stats, u, b, p, ore, nukes: G.nukes, crates: G.crates, fx: NET.fx, gone: NET.gone, msgs: NET.msgs, dead: G.dead, points: G.points, score: G.score, surv: G.surv, over: G.over, winner: G.winner });
+  NET.fx = []; NET.msgs = {}; NET.gone = [];
 }
 function applySnap(s) {
   const now = performance.now(), E = NET.ents, live = new Set();
@@ -1271,7 +1402,7 @@ function applySnap(s) {
   for (const a of s.u) {
     let u = E.get(a[0]);
     if (!u) { const type = UT[a[2]]; u = { id: a[0], team: a[1], type, def: UD[type], x: a[3], y: a[4], dead: false, order: 'idle' }; E.set(u.id, u); G.units.push(u); }
-    u.sx = u.x; u.sy = u.y; u.nx = a[3]; u.ny = a[4]; u.hp = a[5]; u.angle = a[6] / 100; u.tAngle = a[7] / 100; u.rank = a[8]; u.load = a[9]; live.add(u.id);
+    u.sx = u.x; u.sy = u.y; u.nx = a[3]; u.ny = a[4]; u.hp = a[5]; u.angle = a[6] / 100; u.tAngle = a[7] / 100; u.rank = a[8]; u.load = a[9]; u.spot = !!a[10]; u.ammo = a[11] ? 0 : 1; live.add(u.id);
   }
   for (const a of s.b) {
     let b = E.get(a[0]);
@@ -1282,8 +1413,9 @@ function applySnap(s) {
     }
     b.team = a[1]; b.hp = a[5]; b.tAngle = a[6] / 100; b.repairing = !!a[7]; b.rally = a[8] < 0 ? null : [a[8], a[9]]; live.add(b.id);
   }
+  const gone = new Set(s.gone || []);
   for (const [id, e] of E) if (!live.has(id)) {
-    e.dead = true; E.delete(id); addWreck(e);
+    e.dead = true; E.delete(id); if (!gone.has(id)) addWreck(e);                // 上车的步兵直接消失，不留残骸
     if (e.isB) for (let y = e.ty; y < e.ty + e.h; y++) for (let x = e.tx; x < e.tx + e.w; x++) if (G.bgrid[y * MW + x] === e) G.bgrid[y * MW + x] = null;
   }
   G.units = G.units.filter(u => !u.dead); G.blds = G.blds.filter(b => !b.dead);
@@ -1298,7 +1430,7 @@ function guestFrame(dt) {
   if (G.over) return;
   const a = clamp((performance.now() - NET.tSnap) / NET.iv, 0, 1);
   for (const u of G.units) { u.x = u.sx + (u.nx - u.sx) * a; u.y = u.sy + (u.ny - u.sy) * a; }
-  for (const p of G.projs) { const sp = p.wpn === 'rocket' ? 260 : p.wpn === 'arty' ? 230 : p.wpn === 'missile' ? 190 : 440; p.x += Math.cos(p.a) * sp * dt; p.y += Math.sin(p.a) * sp * dt; }
+  for (const p of G.projs) { const sp = p.wpn === 'rocket' ? 260 : p.wpn === 'arty' ? 230 : p.wpn === 'missile' ? 190 : p.wpn === 'torp' ? 200 : p.wpn === 'bomb' ? 150 : 440; p.x += Math.cos(p.a) * sp * dt; p.y += Math.sin(p.a) * sp * dt; }
   G.time += dt; G.flash = Math.max(0, G.flash - dt);
   for (const n of G.nukes) n.t = Math.max(0.01, n.t - dt);
   for (const f of G.fx) f.life -= dt; G.fx = G.fx.filter(f => f.life > 0);
@@ -1536,6 +1668,30 @@ function unitHull(c, type, team) {
       c.fillStyle = '#ef4444'; c.beginPath(); c.moveTo(8, -2.8); c.lineTo(13, 0); c.lineTo(8, 2.8); c.fill(); c.fillStyle = '#6b7280'; c.fillRect(-10, -4.5, 3, 9); c.restore(); break;
     case 'mech':
       block(c, -7, -8, 13, 16, M, 4); block(c, -4, -5, 7, 10, shade(M, -0.25), 2); break;
+    case 'apc':                                                        // 六轮装甲车，后部有舱门
+      c.fillStyle = '#14171c'; for (const wx of [-12, -3.5, 5]) { rr(c, wx, -11, 6.5, 3.8, 1.6); c.fill(); rr(c, wx, 7.2, 6.5, 3.8, 1.6); c.fill(); }
+      { const g = c.createLinearGradient(0, -8, 0, 8); g.addColorStop(0, shade(M, 0.3)); g.addColorStop(0.5, M); g.addColorStop(1, shade(M, -0.4));
+        c.fillStyle = g; c.beginPath(); c.moveTo(-14, -7.5); c.lineTo(9, -7.5); c.lineTo(14, -3.5); c.lineTo(14, 3.5); c.lineTo(9, 7.5); c.lineTo(-14, 7.5); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 1; c.stroke(); }
+      block(c, -14.5, -4.5, 3.5, 9, shade(M, -0.35), 1); glass(c, 10, -3.6, 2.2, 7.2);
+      c.strokeStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.moveTo(-8, -7.5); c.lineTo(-8, 7.5); c.moveTo(2, -7.5); c.lineTo(2, 7.5); c.stroke(); break;
+    case 'mend':                                                       // 维修车：车斗里有吊臂和绿十字
+      c.fillStyle = '#14171c'; for (const [wx, wy] of [[-11, -10], [4, -10], [-11, 6.5], [4, 6.5]]) { rr(c, wx, wy, 7.5, 3.5, 1.5); c.fill(); }
+      block(c, -12, -7, 24, 14, '#d4d4d8', 2); block(c, 4, -7, 8, 14, M, 2); glass(c, 9.5, -5, 2, 10);
+      c.fillStyle = '#16a34a'; c.fillRect(-7.5, -1.6, 8, 3.2); c.fillRect(-5.1, -4, 3.2, 8);
+      c.strokeStyle = '#52525b'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-10, 4.5); c.lineTo(-15, -3); c.stroke(); c.lineCap = 'butt'; break;
+    case 'bomber': {                                                   // 后掠翼轰炸机
+      const g = c.createLinearGradient(0, -20, 0, 20); g.addColorStop(0, shade(M, 0.2)); g.addColorStop(1, shade(M, -0.45));
+      c.fillStyle = g; c.beginPath(); c.moveTo(4, -2.5); c.lineTo(-9, -22); c.lineTo(-14, -21); c.lineTo(-6, -2.5); c.lineTo(-6, 2.5); c.lineTo(-14, 21); c.lineTo(-9, 22); c.lineTo(4, 2.5); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = shade(M, -0.3); c.beginPath(); c.moveTo(-15, -1.5); c.lineTo(-21, -8); c.lineTo(-23, -7.5); c.lineTo(-19, 0); c.lineTo(-23, 7.5); c.lineTo(-21, 8); c.lineTo(-15, 1.5); c.fill();
+      block(c, -22, -2.6, 38, 5.2, '#4b5563', 2.6); glass(c, 10, -1.8, 4, 3.6);
+      c.fillStyle = '#1f2937'; for (const y of [-12, 12]) c.fillRect(-8, y - 1.6, 7, 3.2); break;
+    }
+    case 'sub': {                                                      // 潜艇：只露出背脊和指挥塔
+      const g = c.createLinearGradient(0, -6, 0, 6); g.addColorStop(0, '#475569'); g.addColorStop(0.5, '#1e293b'); g.addColorStop(1, '#0f172a');
+      c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 19, 5.5, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 1; c.stroke();
+      block(c, -2, -2.5, 8, 5, M, 2); c.fillStyle = '#94a3b8'; c.fillRect(2, -0.5, 6, 1);
+      c.fillStyle = '#334155'; c.beginPath(); c.moveTo(-17, 0); c.lineTo(-22, -5); c.lineTo(-22, 5); c.closePath(); c.fill(); break;
+    }
     case 'apoc': tankHull(c, 1.75, M); break;
     case 'rail': tankHull(c, 1.12, M); c.fillStyle = 'rgba(165,180,252,.55)'; c.fillRect(-9, -0.8, 6, 1.6); break;
     default: tankHull(c, { htank: 1.2, mammoth: 1.45, arty: 1.05, prism: 1.05 }[type] || 1, M);
@@ -1545,6 +1701,7 @@ function unitTurret(c, type, team) {
   const M = TC[team].m, D = shade(M, -0.22);
   switch (type) {
     case 'jeep': barrel(c, -1, 0, 13.5, 1.8); dome(c, -1, 0, 2.6, '#374151'); break;
+    case 'apc': barrel(c, 0, 0, 12, 1.8); dome(c, -1, 0, 3.6, D); break;
     case 'arty': barrel(c, -4, 0, 29, 4.4); block(c, -8.5, -6.2, 13.5, 12.4, D, 2); break;
     case 'htank': barrel(c, 2, -2.8, 18, 2.9); barrel(c, 2, 2.8, 18, 2.9); dome(c, 0, 0, 7.2, D); c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(-2, 0, 2.2, 0, 7); c.fill(); break;
     case 'mammoth': barrel(c, 2, -4, 24.5, 3.7); barrel(c, 2, 4, 24.5, 3.7); block(c, -8, -8, 15, 16, D, 4); dome(c, -1, 0, 5.5, D); c.fillStyle = '#111'; c.fillRect(-7, -9.5, 5, 2); c.fillRect(-7, 7.5, 5, 2); break;
@@ -1565,15 +1722,16 @@ function unitTurret(c, type, team) {
   }
 }
 function drawUnit(c, u) {
-  const d = u.def, air = d.dom === 'air', H = UBOX / 2, turreted = d.cat !== 'inf' && u.type !== 'harv' && u.type !== 'heli' && u.type !== 'v3';
-  c.save(); c.translate(u.x, u.y);
-  if (d.dom !== 'sea') { const sw = d.r * 2.9, sh = d.r * 2.1; c.globalAlpha = air ? 0.5 : 0.8; c.drawImage(shadowSprite(), (air ? 10 : 1.5) - sw / 2, (air ? 18 : 3.5) - sh / 2, sw, sh); c.globalAlpha = 1; }
+  const d = u.def, air = d.dom === 'air', H = UBOX / 2, turreted = d.cat !== 'inf' && !['harv', 'heli', 'v3', 'mend', 'bomber', 'sub'].includes(u.type);
+  c.save(); c.translate(u.x, u.y); if (G && d.stealth && hid(u)) c.globalAlpha = 0.45;
+  const A = c.globalAlpha;
+  if (d.dom !== 'sea') { const sw = d.r * 2.9, sh = d.r * 2.1; c.globalAlpha = air ? 0.5 : 0.8; c.drawImage(shadowSprite(), (air ? 10 : 1.5) - sw / 2, (air ? 18 : 3.5) - sh / 2, sw, sh); c.globalAlpha = A; }
   c.rotate(d.cat === 'inf' ? u.tAngle : u.angle);
   if (d.cat === 'inf' && G) {
     const mv = u._lx !== undefined && Math.hypot(u.x - u._lx, u.y - u._ly) > 0.05, ph = mv ? Math.sin(G.time * 15 + (u.id || 0)) * 2.6 : 0;
     c.fillStyle = '#191d18'; c.beginPath(); c.ellipse(ph, -2.4, 2, 1.4, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(-ph, 2.4, 2, 1.4, 0, 0, 7); c.fill();
   }
-  if (d.dom === 'sea') { const s = u.type === 'bship' ? 1.35 : 1, k = G ? Math.sin(G.time * 5 + (u.id || 0)) * 1.5 : 0; c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(-13 * s, -6 * s); c.lineTo((-25 - k) * s, -10 * s); c.lineTo((-22 + k) * s, 0); c.lineTo((-25 - k) * s, 10 * s); c.lineTo(-13 * s, 6 * s); c.fill(); }
+  if (d.dom === 'sea' && !(u.type === 'sub' && hid(u))) { const s = u.type === 'bship' ? 1.35 : 1, k = G ? Math.sin(G.time * 5 + (u.id || 0)) * 1.5 : 0; c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(-13 * s, -6 * s); c.lineTo((-25 - k) * s, -10 * s); c.lineTo((-22 + k) * s, 0); c.lineTo((-25 - k) * s, 10 * s); c.lineTo(-13 * s, 6 * s); c.fill(); }
   if (u.type === 'mech') {                                           // 机甲双腿交替迈步
     const mv = G && u._lx !== undefined && Math.hypot(u.x - u._lx, u.y - u._ly) > 0.05, ph = mv ? Math.sin(G.time * 11 + (u.id || 0)) * 4.5 : 0;
     c.fillStyle = '#2a2f36'; rr(c, -4 + ph, -11, 9, 4.5, 2); c.fill(); rr(c, -4 - ph, 6.5, 9, 4.5, 2); c.fill(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.stroke();
@@ -1582,7 +1740,7 @@ function drawUnit(c, u) {
   c.drawImage(sprite('h' + u.type + u.team, UBOX, UBOX, g => { g.translate(H, H); unitHull(g, u.type, u.team); }), -H, -H, UBOX, UBOX);
   if (u.type === 'harv' && u.load > 0) { const f = u.load / HARV_CAP; c.fillStyle = '#f59e0b'; c.fillRect(-4.5, -5.5, 12 * f, 11); c.fillStyle = '#fde68a'; for (let i = 0; i < 4 * f; i++) c.fillRect(-3 + i * 2.9, -3.5 + (i % 2) * 5, 1.6, 1.6); }
   if (turreted) { c.rotate(u.tAngle - u.angle); c.drawImage(sprite('t' + u.type + u.team, UBOX, UBOX, g => { g.translate(H, H); unitTurret(g, u.type, u.team); }), -H, -H, UBOX, UBOX); }
-  if (air) { c.fillStyle = 'rgba(226,232,240,.13)'; c.beginPath(); c.arc(0, 0, 17, 0, 7); c.fill(); c.rotate(G ? G.time * 26 + (u.id || 0) : 0.6); c.strokeStyle = 'rgba(241,245,249,.85)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-17, 0); c.lineTo(17, 0); c.moveTo(0, -17); c.lineTo(0, 17); c.stroke(); dome(c, 0, 0, 2.2, '#4b5563'); }
+  if (air && u.type === 'heli') { c.fillStyle = 'rgba(226,232,240,.13)'; c.beginPath(); c.arc(0, 0, 17, 0, 7); c.fill(); c.rotate(G ? G.time * 26 + (u.id || 0) : 0.6); c.strokeStyle = 'rgba(241,245,249,.85)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-17, 0); c.lineTo(17, 0); c.moveTo(0, -17); c.lineTo(0, 17); c.stroke(); dome(c, 0, 0, 2.2, '#4b5563'); }
   c.restore();
 }
 function hpBar(x, y, w, r) {
@@ -1760,12 +1918,14 @@ function render() {
   }
   for (const pass2 of ['inf', 'veh', 'air']) for (const u of G.units) {
     if ((u.def.dom === 'air' ? 'air' : u.def.cat) !== pass2) continue;
-    if (!friendly(u.team) && !G.vis[uty(u) * MW + utx(u)]) continue;
+    if (!friendly(u.team) && (!G.vis[uty(u) * MW + utx(u)] || hid(u))) continue;
     if (u.def.cat === 'veh' && !u.def.dom && G.terrainCtx) { if (u._mx === undefined) { u._mx = u.x; u._my = u.y; } else if (Math.hypot(u.x - u._mx, u.y - u._my) > 8) { treads(u); u._mx = u.x; u._my = u.y; } }
     if (selSet.has(u)) { ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(u.x, u.y + 2, u.def.r + 4, (u.def.r + 4) * 0.75, 0, 0, 7); ctx.stroke(); }
     drawUnit(ctx, u);
     if (u.rank) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.6; for (let i = 0; i < u.rank; i++) { const cx = u.x + u.def.r + 3, cy = u.y - u.def.r + 2 + i * 4; ctx.beginPath(); ctx.moveTo(cx - 3, cy + 2); ctx.lineTo(cx, cy - 1); ctx.lineTo(cx + 3, cy + 2); ctx.stroke(); } }
     if (selSet.has(u) || u.hp < u.def.hp) hpBar(u.x, u.y - u.def.r - 9, u.def.r * 2 + 2, u.hp / u.def.hp);
+    if (u.def.seats && friendly(u.team) && (selSet.has(u) || u.load)) for (let i = 0; i < u.def.seats; i++) { ctx.fillStyle = i < u.load ? '#4ade80' : 'rgba(0,0,0,.55)'; ctx.fillRect(u.x - u.def.seats * 2.5 + i * 5, u.y + u.def.r + 4, 4, 3); }
+    if (u.def.bomb && u.team === ME && u.ammo === 0) { ctx.fillStyle = '#fbbf24'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('装弹', u.x, u.y + u.def.r + 12); ctx.textAlign = 'left'; }
   }
   // 受损冒烟、电厂蒸汽
   if (!paused && !G.over) {
@@ -1791,6 +1951,10 @@ function render() {
     if (p.wpn === 'rocket' || p.wpn === 'missile') {
       ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.moveTo(-5, -1.6); ctx.lineTo(-10 - Math.random() * 5, 0); ctx.lineTo(-5, 1.6); ctx.fill();
       ctx.fillStyle = '#e5e7eb'; ctx.fillRect(-5, -1.7, 9, 3.4); ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(4, -1.7); ctx.lineTo(7.5, 0); ctx.lineTo(4, 1.7); ctx.fill(); ctx.fillStyle = '#6b7280'; ctx.fillRect(-5, -3, 2, 6);
+    } else if (p.wpn === 'bomb') {
+      ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.ellipse(0, 0, 4.5, 2.4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#6b7280'; ctx.fillRect(-6, -2, 2, 4);
+    } else if (p.wpn === 'torp') {
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-9, 0, 9, 1.8, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-4, -1.2, 8, 2.4);
     } else if (p.wpn === 'arty') {
       ctx.fillStyle = 'rgba(251,191,36,.4)'; ctx.beginPath(); ctx.ellipse(-7, 0, 9, 3, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, 7); ctx.fill(); ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(-1, -1, 1.8, 0, 7); ctx.fill();
@@ -1877,7 +2041,7 @@ function renderMini() {
   mctx.imageSmoothingEnabled = false; mctx.drawImage(G.miniTerr, 0, 0, 184, 184);
   mctx.fillStyle = '#eab308'; for (let i = 0; i < N; i++) if (G.ore[i] > 0) mctx.fillRect((i % MW) * S, ((i / MW) | 0) * S, S, S);
   for (const b of G.blds) if (b.seen) { mctx.fillStyle = TC[b.team].m; mctx.fillRect(b.tx * S, b.ty * S, b.w * S, b.h * S); }
-  for (const u of G.units) { if (!friendly(u.team) && !G.vis[uty(u) * MW + utx(u)]) continue; mctx.fillStyle = TC[u.team].l; mctx.fillRect(u.x / TILE * S - 1, u.y / TILE * S - 1, 2.5, 2.5); }
+  for (const u of G.units) { if (!friendly(u.team) && (!G.vis[uty(u) * MW + utx(u)] || hid(u))) continue; mctx.fillStyle = TC[u.team].l; mctx.fillRect(u.x / TILE * S - 1, u.y / TILE * S - 1, 2.5, 2.5); }
   mctx.imageSmoothingEnabled = true; mctx.drawImage(G.fogC, 0, 0, 184, 184);
   if (G.points) for (const p of G.points) { mctx.fillStyle = p.owner >= 0 ? allyColor(p.owner) : '#fff'; mctx.strokeStyle = '#000'; mctx.beginPath(); mctx.arc((p.x + 0.5) * S, (p.y + 0.5) * S, 4, 0, 7); mctx.fill(); mctx.stroke(); }
   for (const n of G.nukes) { mctx.fillStyle = '#ef4444'; mctx.beginPath(); mctx.arc(n.x / TILE * S, n.y / TILE * S, 4 + ((G.time * 3) % 1) * 5, 0, 7); mctx.fill(); }
@@ -1908,9 +2072,9 @@ function mkBtn(parent, kind, type) {
 }
 for (const t of ['power', 'ref', 'bar', 'fac', 'tur', 'sentry', 'radar', 'flak', 'tesla', 'ptower', 'wtower', 'air', 'yard', 'tech', 'silo']) mkBtn($('bBtns'), 'bld', t);
 for (const t of ['rifle', 'rocket', 'flame', 'eng', 'sniper', 'ttroop']) mkBtn($('iBtns'), 'unit', t);
-for (const t of ['harv', 'jeep', 'ltank', 'htank', 'arty', 'mammoth', 'mech', 'prism', 'rail', 'v3', 'apoc']) mkBtn($('vBtns'), 'unit', t);
-for (const t of ['gunboat', 'bship']) mkBtn($('nBtns'), 'unit', t);
-mkBtn($('aBtns'), 'unit', 'heli');
+for (const t of ['harv', 'jeep', 'apc', 'ltank', 'htank', 'arty', 'mend', 'mammoth', 'mech', 'prism', 'rail', 'v3', 'apoc']) mkBtn($('vBtns'), 'unit', t);
+for (const t of ['gunboat', 'sub', 'bship']) mkBtn($('nBtns'), 'unit', t);
+for (const t of ['heli', 'bomber']) mkBtn($('aBtns'), 'unit', t);
 mkBtn($('sBtns'), 'sup', 'nuke');
 
 function btnClick(r) {
@@ -1976,7 +2140,7 @@ function updSidebar() {
 
 // ───────────────────────── 输入 ─────────────────────────
 function enemyAt(wx, wy) {
-  for (const u of G.units) if (hostile(u.team, ME) && G.vis[uty(u) * MW + utx(u)] && Math.hypot(u.x - wx, u.y - wy) < u.def.r + 6 + hitPad) return u;
+  for (const u of G.units) if (hostile(u.team, ME) && !hid(u) && G.vis[uty(u) * MW + utx(u)] && Math.hypot(u.x - wx, u.y - wy) < u.def.r + 6 + hitPad) return u;
   const tx = (wx / TILE) | 0, ty = (wy / TILE) | 0; if (!inb(tx, ty)) return null;
   const b = G.bgrid[ty * MW + tx]; return b && hostile(b.team, ME) && b.seen ? b : null;
 }
@@ -1992,10 +2156,13 @@ function command(wx, wy, amove) {
     act({ t: 'rally', id: pb.id, tx: (wx / TILE) | 0, ty: (wy / TILE) | 0 });
     G.fx.push({ k: 'ring', x: wx, y: wy, c: '#fde047', life: 0.4, max: 0.4 }); sfx('click'); return;
   }
-  const tgt = amove ? null : enemyAt(wx, wy);
+  let tgt = amove ? null : enemyAt(wx, wy);
+  if (!tgt && !amove && units.some(u => u.def.cat === 'inf')) { const o = ownAt(wx, wy); if (o && !o.isB && o.def.seats) tgt = o; }
   act({ t: 'cmd', ids: units.map(u => u.id), wx, wy, amove: !!amove, tgt: tgt ? tgt.id : null });
+  if (tgt && tgt.team === ME) { G.fx.push({ k: 'ring', x: tgt.x, y: tgt.y, c: '#60a5fa', life: 0.4, max: 0.4 }); sfx('click'); return; }
   G.fx.push(tgt ? { k: 'ring', x: tgt.x, y: tgt.y, c: '#f87171', life: 0.4, max: 0.4 } : { k: 'ring', x: wx, y: wy, c: amove ? '#fb923c' : '#4ade80', life: 0.4, max: 0.4 }); sfx('click');
 }
+function unloadSel() { const ids = G.sel.filter(u => !u.isB && u.team === ME && u.load && u.def.seats).map(u => u.id); if (ids.length) { act({ t: 'unload', ids }); sfx('click'); } }
 function stopSel() { const ids = G.sel.filter(u => !u.isB && u.team === ME).map(u => u.id); if (ids.length) act({ t: 'stop', ids }); }
 function togglePause() { if (!G || G.over) return; if (G.cfg.pvp) { toast('联机对战不能暂停'); return; } paused = !paused; }
 function setMouse(e) {
@@ -2114,7 +2281,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); if (!G || G.over) return
 function tap(x, y) {
   setTouchMouse({ x, y }); const wx = mouse.wx, wy = mouse.wy;
   if (amoveMode) { command(wx, wy, true); amoveMode = false; return; }
-  const now = performance.now(), o = ownAt(wx, wy), harvToRef = o && o.isB && ((o.type === 'ref' && G.sel.some(u => u.type === 'harv')) || (o.hp < o.def.hp && G.sel.some(u => u.type === 'eng')));
+  const now = performance.now(), o = ownAt(wx, wy), harvToRef = o && ((o.isB && ((o.type === 'ref' && G.sel.some(u => u.type === 'harv')) || (o.hp < o.def.hp && G.sel.some(u => u.type === 'eng')))) || (!o.isB && o.def.seats && !G.sel.includes(o) && G.sel.some(u => !u.isB && u.def.cat === 'inf')));
   if (o && !harvToRef) {
     if (!o.isB && lastTap.o === o && now - lastTap.t < 400) selectSameType(o); else G.sel = [o];
     lastTap = { t: now, o }; sfx('click'); return;
@@ -2125,6 +2292,7 @@ $('tbAll').onclick = () => { if (!G) return; G.sel = G.units.filter(u => u.team 
 $('tbOk').onclick = () => { if (!G) return; if (placing) tryPlaceAt(mouse.wx, mouse.wy); else if (targetMode) useTarget(mouse.wx, mouse.wy); };
 $('tbAtk').onclick = () => { amoveMode = !amoveMode; boxMode = false; };
 $('tbStop').onclick = () => G && stopSel();
+$('tbUnload').onclick = () => G && unloadSel();
 $('tbDesel').onclick = () => { if (G) G.sel = []; amoveMode = false; };
 $('tbSell').onclick = () => G && sellSelected();
 $('tbCancel').onclick = () => { placing = null; targetMode = null; };
@@ -2139,7 +2307,7 @@ cv.addEventListener('mousedown', () => { if ($('chatBox').style.display === 'fle
 function updTouchBar() {
   const hasU = G.sel.some(e => !e.isB), busy = placing || targetMode, ob = G.sel.length === 1 && G.sel[0].isB && G.sel[0].team === ME ? G.sel[0] : null;
   const show = (id, v) => { $(id).style.display = v ? '' : 'none'; };
-  show('tbAtk', hasU && !busy); show('tbStop', hasU && !busy); show('tbDesel', G.sel.length && !busy); show('tbAll', !busy); show('tbOk', !!busy);
+  show('tbAtk', hasU && !busy); show('tbStop', hasU && !busy); show('tbUnload', !busy && G.sel.some(u => !u.isB && u.team === ME && u.load && u.def.seats)); show('tbDesel', G.sel.length && !busy); show('tbAll', !busy); show('tbOk', !!busy);
   show('tbChat', G.cfg.pvp && NET.role);
   show('tbSell', ob && !busy); show('tbRepair', ob && ob.hp < ob.def.hp && !busy); show('tbCancel', !!busy);
   $('tbCancel').textContent = '取消'; $('tbOk').textContent = targetMode ? '确认打击' : '确认放置';
@@ -2162,6 +2330,7 @@ addEventListener('keydown', e => {
   else if (k === 'r') toggleRepair();
   else if (k === 'a' && G.sel.some(u => !u.isB)) amoveMode = true;
   else if (k === 's') stopSel();
+  else if (k === 'd') unloadSel();
   else if (k === 'h') goHome();
   else if (k === 'p') togglePause();
   else if (k === 'm') muted = !muted;
