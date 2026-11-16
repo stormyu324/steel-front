@@ -151,7 +151,7 @@
     <div class="opt"><span>地图类型</span><button data-sea="0" class="sel">内陆</button><button data-sea="1">海岛（可造海军）</button></div>
     <div class="opt"><span>国家</span><button data-fac="n" class="sel">北盟</button><button data-fac="r">红色联邦</button><button data-fac="e">东方帝国</button><button data-fac="?">随机</button></div>
     <p id="facDesc" class="desc"></p>
-    <div class="opt"><span>玩法</span><button data-gm="dom" class="sel">歼灭战</button><button data-gm="koth">占领据点</button><button data-gm="surv">生存挑战</button></div>
+    <div class="opt"><span>玩法</span><button data-gm="dom" class="sel">歼灭战</button><button data-gm="koth">占领据点</button><button data-gm="surv">生存挑战</button><button data-gm="ctf">夺旗</button><button data-gm="eco">经济竞赛</button></div>
     <p id="gmDesc" class="desc"></p>
     <div class="opt"><span>起始资金</span><button data-cash="5000" class="sel">5000</button><button data-cash="10000">10000</button><button data-cash="20000">20000</button></div>
     <div class="opt"><span>遭遇战</span><button data-d="0">简单</button><button data-d="1">普通</button><button data-d="2">困难</button></div>
@@ -240,6 +240,7 @@ const UD = {
   apc:     { name: '装甲运兵车', cat: 'veh', cost: 700,  hp: 360,  speed: 100, range: 4.5, dmg: 8,  rof: 0.3,  wpn: 'bullet', r: 12, sight: 7, from: 'fac', aa: true, seats: 5 },
   mend:    { name: '维修车',   cat: 'veh', cost: 800,  hp: 260,  speed: 82,  r: 11, sight: 7, from: 'fac', req: 'radar', heal: 22 },
   bomber:  { name: '轰炸机',   cat: 'veh', q: 'air', dom: 'air', cost: 1600, hp: 300, speed: 150, r: 14, sight: 7, from: 'air', req: 'tech', bomb: 5, dmg: 110 },
+  truck:   { name: '补给车',   cat: 'veh', cost: 0,    hp: 480,  speed: 52,  r: 12, sight: 6 },          // 只在护送关卡出现，不能生产
   sub:     { name: '潜艇',     cat: 'veh', q: 'sea', dom: 'sea', cost: 1000, hp: 380, speed: 72,  range: 6.5, dmg: 85, rof: 3,   wpn: 'torp',   r: 12, sight: 7, from: 'yard', seaOnly: true, stealth: true },
 };
 const SUP = { name: '战术导弹', cost: 0 }, NUKE_T = 210, NUKE_R = 176;
@@ -291,8 +292,72 @@ const MISSIONS = [
     setup() { G.teams[0].money = 9000; G.ais[1].waveT = 100; },
     check() { return G.time >= 600 ? 'win' : null; } },
   { name: '四 · 海岛决战', brief: '全面战争。动用海陆空一切力量，摧毁敌军。', obj: '摧毁敌方所有建筑', cfg: { level: 1, size: 96, sea: true } },
+  { name: '五 · 护送', brief: '没有基地。护送补给车穿过敌占区，送到地图上方、紧挨敌军基地的前线营地，至少送到 2 辆。沿途有敌军埋伏。', obj: '护送补给车', noBase: true,
+    cfg: { level: 1, size: 72, sea: false }, reach: [[0.42, 0.1]],
+    setup() {
+      dropBase(0); G.ms = { delivered: 0, zone: { x: Math.round(MW * 0.42), y: Math.round(MH * 0.1), r: 3, label: '前线营地' } }; G.ais[1].waveT = 45;
+      const at = (fx, fy) => nearestFree(Math.round(MW * fx), Math.round(MH * fy));
+      squad(0, [['truck', 3], ['ltank', 3], ['htank', 2], ['mend', 1], ['rocket', 4], ['apc', 1]], 13, MH - 9);
+      for (const [fx, fy, list] of [[0.16, 0.58, [['rifle', 3], ['rocket', 2], ['ltank', 1]]], [0.32, 0.5, [['ltank', 2], ['rocket', 3]]], [0.22, 0.34, [['htank', 2], ['flame', 2], ['rifle', 2]]],
+        [0.4, 0.3, [['ltank', 2], ['rocket', 2], ['arty', 1]]], [0.3, 0.16, [['htank', 1], ['ltank', 2], ['rifle', 3]]], [0.5, 0.18, [['htank', 2], ['rocket', 2]]]]) {
+        const p = at(fx, fy); squad(1, list, p[0], p[1], true); guardTower(1, 'tur', p[0] + 2, p[1] - 2);
+      }
+    },
+    objFn() { const left = G.units.filter(u => u.type === 'truck' && u.team === 0).length; return '护送补给车到前线营地　已送达 ' + G.ms.delivered + ' / 2　途中 ' + left + ' 辆'; },
+    check() {
+      const z = G.ms.zone;
+      for (const u of G.units) if (u.type === 'truck' && u.team === 0 && !u.dead && Math.hypot(utx(u) - z.x, uty(u) - z.y) <= z.r) {
+        u.dead = true; u.gone = true; G.ms.delivered++; tell(0, '补给车已送达营地（' + G.ms.delivered + ' / 2）', 'ready');
+      }
+      const alive = G.units.filter(u => u.type === 'truck' && u.team === 0 && !u.dead).length;
+      return G.ms.delivered >= 2 ? 'win' : G.ms.delivered + alive < 2 ? 'lose' : null;
+    } },
+  { name: '六 · 斩首', brief: '只有一支特遣小队，不能建基地。潜入敌方基地，摧毁或用工程师占领敌方建造厂。', obj: '摧毁或占领敌方建造厂', noBase: true,
+    cfg: { level: 1, size: 56, sea: false },
+    setup() {
+      dropBase(0); const T = G.teams[1], ai = G.ais[1]; ai.waveT = 1e9; ai.trickle = 1; T.money = 3000;
+      for (const t of ['power', 'power', 'ref', 'bar', 'fac', 'radar', 'tur', 'tur', 'flak', 'sentry']) { const s = aiSpot(T, t); if (s) placeBld(T, t, s[0], s[1]); }
+      ai.fail.tur = ai.fail.tesla = ai.fail.sentry = 9;                               // 不再追加防御塔，给潜入留余地
+      const cy = G.blds.find(b => b.team === 1 && b.type === 'cy'); squad(1, [['htank', 1], ['rifle', 3], ['rocket', 1]], cy.tx + 1, cy.ty + 5, true);
+      squad(0, [['sniper', 3], ['eng', 2], ['apc', 1], ['rifle', 4], ['rocket', 2], ['mend', 1], ['ltank', 2]], 12, MH - 9);
+    },
+    check() {
+      if (!G.blds.some(b => b.type === 'cy' && b.team === 1 && !b.dead)) return 'win';
+      return G.units.some(u => u.team === 0 && !u.dead) || G.blds.some(b => b.team === 0 && !b.dead) ? null : 'lose';
+    } },
+  { name: '七 · 限时破坏', brief: '敌方在地图各处建了 3 座导弹井，每隔几分钟就会向你发射导弹。15 分钟内摧毁全部导弹井，否则敌军将发动全面核打击。', obj: '摧毁导弹井', timer: 900,
+    cfg: { level: 1, size: 72, sea: false }, reach: [[0.5, 0.5], [0.18, 0.2], [0.8, 0.8]],
+    setup() {
+      G.teams[0].money = 8000;
+      for (const [fx, fy] of [[0.5, 0.5], [0.18, 0.2], [0.8, 0.8]]) {
+        const s = spotNear('silo', Math.round(MW * fx), Math.round(MH * fy)); if (!s) continue;
+        mkBld(1, 'silo', s[0], s[1]); guardTower(1, 'tur', s[0] - 2, s[1] - 1); guardTower(1, 'tur', s[0] + 3, s[1] + 2);
+        squad(1, [['ltank', 1], ['rocket', 1], ['rifle', 2]], s[0] + 1, s[1] + 4, true);
+      }
+    },
+    objFn() { const left = Math.max(0, 900 - G.time), n = G.blds.filter(b => b.type === 'silo' && b.team === 1 && !b.dead).length; return '摧毁导弹井　剩余 ' + n + ' 座　时限 ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); },
+    check() { return !G.blds.some(b => b.type === 'silo' && b.team === 1 && !b.dead) ? 'win' : G.time >= 900 ? 'lose' : null; } },
 ];
+// 关卡布置用的小工具
+function dropBase(team) { for (const b of G.blds.filter(b => b.team === team)) { for (let y = b.ty; y < b.ty + b.h; y++) for (let x = b.tx; x < b.tx + b.w; x++) if (G.bgrid[y * MW + x] === b) G.bgrid[y * MW + x] = null; } G.blds = G.blds.filter(b => b.team !== team); }
+function squad(team, list, tx, ty, guard) {
+  const all = []; for (const [type, n] of list) for (let i = 0; i < n; i++) all.push(type);
+  const P = pass, tiles = spreadTiles(tx, ty, all.length + 4, P);
+  return all.map((type, i) => { const t = tiles[Math.min(i, tiles.length - 1)], u = mkUnit(team, type, t[0] * TILE + 16, t[1] * TILE + 16); if (guard) u.guard = true; return u; });
+}
+// 在 (cx, cy) 附近找一块能放下该建筑的平地（不要求挨着己方建筑）
+function spotNear(type, cx, cy) {
+  const d = BD[type];
+  for (let r = 0; r < 12; r++) for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+    if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r) continue; let ok = true;
+    for (let yy = y - 1; yy < y + d.h + 1 && ok; yy++) for (let xx = x - 1; xx < x + d.w + 1 && ok; xx++) { if (!inb(xx, yy)) { ok = false; break; } const i = yy * MW + xx; if (G.terrain[i] !== 0 || G.bgrid[i] || G.ore[i] > 0) ok = false; }
+    if (ok) return [x, y];
+  }
+  return null;
+}
+function guardTower(team, type, tx, ty) { const s = spotNear(type, tx, ty); return s ? mkBld(team, type, s[0], s[1]) : null; }
 const mission = () => G && G.cfg.mission != null ? MISSIONS[G.cfg.mission] : null;
+const CTF_WIN = 3, ECO_WIN = 30000;
 const banned = t => { const m = mission(); return !!(m && m.ban && m.ban.includes(t)); };
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -689,7 +754,7 @@ function captureBld(b, team) {
   b.team = team; b.seen = true; b.target = null; b.repairing = false; b.rally = null;
   G.fx.push({ k: 'ring', x: b.x, y: b.y, c: '#4ade80', life: 0.8, max: 0.8 });
   tell(team, '已占领' + (old === NEUTRAL ? '' : '敌方') + b.def.name + '！' + (b.def.desc ? '（' + b.def.desc + '）' : ''), 'ready');
-  if (b.type === 'depot') { if (!b.bonus) { b.bonus = 1; G.teams[team].money += 1000; } b.payT = 60; }
+  if (b.type === 'depot') { if (!b.bonus) { b.bonus = 1; earn(team, 1000); } b.payT = 60; }
   if (old < 4) tell(old, '⚠ 我方' + b.def.name + '被敌方占领！', 'err'); else for (const t of G.cfg.act) if (hostile(t, team)) tell(t, '情报：敌方占领了一座' + b.def.name);
 }
 function launchNuke(team, x, y) {
@@ -878,7 +943,7 @@ function updHarv(u, dt) {
       if (!moveUnit(u, dt)) { if (distTo(u, u.ref) < TILE * 2) u.hs = 'unload'; else { u.hs = 'wait'; u.wait = 1; } }
       break;
     case 'unload': {
-      const amt = Math.min(u.load, 350 * dt); u.load -= amt; T.money += amt;
+      const amt = Math.min(u.load, 350 * dt); u.load -= amt; earn(u.team, amt);
       if (u.load <= 0.01) { u.load = 0; u.hs = 'seek'; } break;
     }
     case 'wait': u.wait -= dt; if (u.wait <= 0) u.hs = u.load >= HARV_CAP ? 'return' : 'seek'; break;
@@ -907,6 +972,8 @@ function separate() {
 }
 
 // ───────────────────────── 生产与建造 ─────────────────────────
+// 资金收入：采矿、油井、补给站。经济竞赛模式下这些收入会累计成积分（花掉不扣分）
+function earn(team, amt) { G.teams[team].money += amt; if (G.cfg.mode === 'eco' && team < 4 && G.score) { const a = ally(team); G.score[a] = (G.score[a] || 0) + amt; } }
 function reqOK(T, def) { return !def.req || T.has[def.req]; }
 function advance(T, p, cost, dt, mul) {
   const dp = dt * mul / buildTime(cost), need = cost * dp;
@@ -914,7 +981,7 @@ function advance(T, p, cost, dt, mul) {
 }
 function updTeam(T, dt) {
   T.has = {}; T.power = 0; T.drain = 0;
-  for (const b of G.blds) if (b.team === T.id && !b.dead) { T.has[b.type] = (T.has[b.type] || 0) + 1; if (b.type === 'oil') T.money += 10 * dt; if (b.def.power > 0) T.power += b.def.power; else T.drain -= b.def.power; }
+  for (const b of G.blds) if (b.team === T.id && !b.dead) { T.has[b.type] = (T.has[b.type] || 0) + 1; if (b.type === 'oil') earn(T.id, 10 * dt); if (b.def.power > 0) T.power += b.def.power; else T.drain -= b.def.power; }
   const low = T.power < T.drain;
   if (T.id < 4 && low && !T.lowPower) tell(T.id, '⚠ 电力不足，生产减速！请建造发电厂', 'err');
   T.lowPower = low;
@@ -952,6 +1019,7 @@ function canPlace(team, type, tx, ty, margin) {
     if (x >= tx && x < tx + d.w && y >= ty && y < ty + d.h) { if (G.terrain[i] !== want || G.ore[i] > 0 || G.ugrid.has(i)) return false; }
     else if (!d.water && G.terrain[i]) return false;
   }
+  if (G.flags && G.flags.some(f => { const fx = (f.hx / TILE) | 0, fy = (f.hy / TILE) | 0; return fx >= tx - 1 && fx <= tx + d.w && fy >= ty - 1 && fy <= ty + d.h; })) return false;   // 旗台周围不能盖房子
   return G.blds.some(b => b.team === team && !b.dead && !b.def.cap && rectGap(b, tx, ty, d.w, d.h) <= 2);
 }
 function placeBld(T, type, tx, ty) {
@@ -987,7 +1055,7 @@ function aiNext(T) {
     if (n('tur') < 2) c.push('tur');
     if (F === 'r' && n('sentry') < 1 + lv) c.push('sentry');
     if (!h.radar && m > 800) c.push('radar');
-    if (n('ref') < 2 && m > 1800) c.push('ref');
+    if (n('ref') < (G.cfg.mode === 'eco' ? 3 : 2) && m > 1800) c.push('ref');
     if (h.radar && pAir && n('flak') < 2) c.push('flak');
     if (G.cfg.sea && !h.yard && lv > 0 && m > 2000) c.push('yard');
     if (h.radar && n('tesla') < lv && m > 1500) c.push('tesla');
@@ -1014,6 +1082,8 @@ function aiSpot(T, type) {
 }
 // 进攻目标：随机挑一个还活着的敌对阵营，再随机挑它的一座建筑
 function aiTarget(T) {
+  if (G.flags && Math.random() < 0.6) { const fs = G.flags.filter(f => hostile(f.team, T.id) && f.carrier == null); if (fs.length) { const f = fs[(Math.random() * fs.length) | 0]; return [(f.x / TILE) | 0, (f.y / TILE) | 0]; } }
+  if (G.cfg.mode === 'eco' && Math.random() < 0.5) { const hs = G.units.filter(u => u.type === 'harv' && hostile(u.team, T.id) && !u.dead); if (hs.length) { const h = hs[(Math.random() * hs.length) | 0]; return [utx(h), uty(h)]; } }
   if (G.points && Math.random() < 0.55) { const ps = G.points.filter(p => p.owner !== ally(T.id)); if (ps.length) { const p = ps[(Math.random() * ps.length) | 0]; return [p.x, p.y]; } }
   const foes = G.cfg.act.filter(t => hostile(t, T.id) && !G.dead[t]); if (!foes.length) return null;
   const f = foes[(Math.random() * foes.length) | 0], bl = G.blds.filter(b => b.team === f && !b.dead);
@@ -1027,10 +1097,10 @@ function aiThink(T) {
     if (!p.type) { const w = aiNext(T); if (w) startBld(T, w); }
     else if (p.ready) { const s = aiSpot(T, p.type); if (s) placeBld(T, p.type, s[0], s[1]); else { ai.fail[p.type] = (ai.fail[p.type] || 0) + 1; T.money += p.paid; T.prod.bld = { type: null, progress: 0, paid: 0, ready: false }; } }
   }
-  const mine = G.units.filter(u => u.team === id && !u.dead), harvs = mine.filter(u => u.type === 'harv').length, army = mine.filter(u => u.type !== 'harv' && u.type !== 'eng' && !u.def.bomb);
+  const mine = G.units.filter(u => u.team === id && !u.dead), harvs = mine.filter(u => u.type === 'harv').length, army = mine.filter(u => u.type !== 'harv' && u.type !== 'eng' && !u.def.bomb && !u.guard);
   const cap = Math.min(ai.cap, 4 + G.time / ai.pace), cnt = f => mine.filter(f).length;
   if (h.fac && !T.prod.veh.queue.length) {
-    if (h.ref && harvs < Math.min(3, h.ref + (lv > 0 ? 1 : 0))) T.prod.veh.queue.push('harv');
+    if (h.ref && harvs < (G.cfg.mode === 'eco' ? Math.min(6, h.ref * 2) : Math.min(3, h.ref + (lv > 0 ? 1 : 0)))) T.prod.veh.queue.push('harv');
     else if (army.length < cap && T.money > 500) {
       const F = facOf(id), vp = ['ltank', 'ltank', 'jeep']; if (h.radar) vp.push('htank', 'arty');
       if (lv > 0 && cnt(u => u.def.seats) < lv) vp.push('apc');
@@ -1075,6 +1145,14 @@ function aiThink(T) {
     if (tg) { for (const u of home.slice(0, ai.waveSize)) { u.wave = true; orderMove(u, tg[0], tg[1], true); } ai.waveSize = Math.min(ai.waveSize + 2, ai.maxWave); ai.waveT = ai.interval; }
   }
   for (const u of army) if (u.wave && u.order === 'idle' && !u.target) { const tg = aiTarget(T); if (tg) orderMove(u, tg[0], tg[1], true); }
+  if (G.flags) {
+    const mineF = G.flags.find(f => f.team === id);
+    for (const f of G.flags) if (f.carrier != null) {
+      const c = G.units.find(u => u.id === f.carrier); if (!c) continue;
+      if (c.team === id && mineF && c.order !== 'move') orderMove(c, (mineF.hx / TILE) | 0, (mineF.hy / TILE) | 0);          // 扛着旗就直接回家
+      if (f.team === id && hostile(c.team, id)) for (const u of home.slice(0, 6)) if (!u.target) orderAttack(u, c);          // 自家旗被抢就追
+    }
+  }
   if (ai.alert && G.time - ai.alert.t < 3) for (const u of home) if (u.order === 'idle' && !u.target) orderMove(u, (ai.alert.x / TILE) | 0, (ai.alert.y / TILE) | 0, true);
 }
 
@@ -1096,7 +1174,7 @@ function updTech(dt) {
   for (const b of G.blds) {
     if (b.dead || b.team > 3) continue;
     if (b.type === 'hosp') { for (const u of G.units) if (u.team === b.team && !u.dead && u.def.cat === 'inf' && u.hp < u.def.hp && distTo(u, b) < 5 * TILE) u.hp = Math.min(u.def.hp, u.hp + 6 * dt); }
-    else if (b.type === 'depot') { b.payT = (b.payT || 60) - dt; if (b.payT <= 0) { b.payT = 60; G.teams[b.team].money += 500; tell(b.team, '补给站送来 $500', 'ready'); } }
+    else if (b.type === 'depot') { b.payT = (b.payT || 60) - dt; if (b.payT <= 0) { b.payT = 60; earn(b.team, 500); tell(b.team, '补给站送来 $500', 'ready'); } }
   }
 }
 // 隐身单位是否被发现：刚开过火，或在敌方侦测舰船 / 雷达站的范围内
@@ -1161,9 +1239,11 @@ function tick(dt) {
   if (!G.over) {
     const m = mission(), r = m && m.check ? m.check() : null, has = [0, 0, 0, 0], surv = G.cfg.mode === 'surv';
     for (const b of G.blds) if (b.team < 4 && !b.def.cap && !b.dead) has[b.team] = 1;
-    for (const t of G.cfg.act) if (!G.dead[t] && !has[t] && !(surv && t === 1)) eliminate(t);
+    for (const t of G.cfg.act) if (!G.dead[t] && !has[t] && !(surv && t === 1) && !(m && m.noBase && t === 0)) eliminate(t);
     if (surv) { survTick(dt); if (G.dead[0]) finish(1); else if (G.surv.wave >= SURV_N && !G.units.some(u => u.team === 1 && !u.dead)) finish(0); }
     else if (G.points) { const w = kothTick(dt); if (w !== null) finish(w); }
+    else if (G.flags) { const w = ctfTick(dt); if (w !== null) finish(w); }
+    else if (G.cfg.mode === 'eco') { for (const a in G.score) if (G.score[a] >= ECO_WIN) { finish(+a); break; } }
     const left = new Set(G.cfg.act.filter(t => !G.dead[t]).map(ally));
     if (G.over) {} else if (r === 'lose') finish(ally(1)); else if (r === 'win') finish(ally(0));
     else if (left.size <= 1) finish(left.size ? [...left][0] : -1);
@@ -1213,11 +1293,42 @@ function kothTick(dt) {
   for (const a in G.score) if (G.score[a] >= KOTH_WIN) return +a;
   return null;
 }
+// 夺旗：地面部队碰到敌方旗帜就扛起来，扛回自家旗台得 1 分；扛旗的单位阵亡旗子掉在原地，己方碰到掉落的旗子会送回旗台
+const canCarry = u => !u.dead && !u.def.dom && u.type !== 'harv' && u.type !== 'truck' && u.team < 4;
+function ctfTick() {
+  const home = t => G.flags.find(f => f.team === t), R = TILE * 1.1;
+  for (const f of G.flags) {
+    if (f.carrier != null) {
+      const u = G.units.find(u => u.id === f.carrier && !u.dead);
+      if (!u) { f.carrier = null; for (const t of G.cfg.act) tell(t, TN[f.team] + '方旗帜掉落了！', 'err'); continue; }
+      f.x = u.x; f.y = u.y;
+      const h = G.flags.find(o => ally(o.team) === ally(u.team));
+      if (h && Math.hypot(u.x - h.hx, u.y - h.hy) < R * 1.4) {
+        const a = ally(u.team); G.score[a] = (G.score[a] || 0) + 1; f.carrier = null; f.x = f.hx; f.y = f.hy;
+        G.fx.push({ k: 'ring', x: h.hx, y: h.hy, c: '#fde047', life: 0.9, max: 0.9 });
+        for (const t of G.cfg.act) tell(t, allyName(a) + '夺得' + TN[f.team] + '方旗帜！（' + G.score[a] + ' / ' + CTF_WIN + '）', ally(t) === a ? 'ready' : 'err');
+      }
+      continue;
+    }
+    const atHome = f.x === f.hx && f.y === f.hy;
+    for (const u of G.units) {
+      if (!canCarry(u) || Math.hypot(u.x - f.x, u.y - f.y) > R) continue;
+      if (ally(u.team) === ally(f.team)) { if (!atHome) { f.x = f.hx; f.y = f.hy; for (const t of G.cfg.act) tell(t, TN[f.team] + '方旗帜已被送回', ally(t) === ally(f.team) ? 'ready' : null); break; } }
+      else if (hostile(u.team, f.team) && !G.flags.some(o => o.carrier === u.id)) { f.carrier = u.id; for (const t of G.cfg.act) tell(t, ally(t) === ally(f.team) ? '⚠ 我方旗帜被敌人夺走了！' : TN[u.team] + '方夺取了' + TN[f.team] + '方旗帜', ally(t) === ally(f.team) ? 'err' : 'ready'); break; }
+    }
+  }
+  for (const a in G.score) if (G.score[a] >= CTF_WIN) return +a;
+  return null;
+}
 function objText() {
   const ms = mission();
+  if (ms && ms.objFn && G.ms) return '目标：' + ms.objFn();
   if (ms) { const left = ms.timer ? Math.max(0, ms.timer - G.time) : 0; return '目标：' + ms.obj + (ms.timer ? '　剩余 ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0') : ''); }
   if (G.cfg.mode === 'surv' && G.surv) { const S = G.surv; return '生存挑战　第 ' + S.wave + ' / ' + SURV_N + ' 波' + (S.wave < SURV_N ? '　下一波 ' + Math.ceil(S.t) + ' 秒' : '　消灭剩余敌人'); }
-  if (G.points && G.score) { const seen = []; for (const t of G.cfg.act) { const a = ally(t); if (!seen.includes(a)) seen.push(a); } return '据点积分　' + seen.map(a => allyName(a) + ' ' + Math.floor(G.score[a] || 0)).join('　') + '　/ ' + KOTH_WIN; }
+  const sides = () => { const seen = []; for (const t of G.cfg.act) { const a = ally(t); if (!seen.includes(a)) seen.push(a); } return seen; };
+  if (G.points && G.score) return '据点积分　' + sides().map(a => allyName(a) + ' ' + Math.floor(G.score[a] || 0)).join('　') + '　/ ' + KOTH_WIN;
+  if (G.flags && G.score) return '夺旗得分　' + sides().map(a => allyName(a) + ' ' + (G.score[a] || 0)).join('　') + '　/ ' + CTF_WIN;
+  if (G.cfg.mode === 'eco' && G.score) return '累计收入　' + sides().map(a => allyName(a) + ' $' + Math.floor(G.score[a] || 0)).join('　') + '　/ $' + ECO_WIN;
   return '';
 }
 function finish(winner) { G.winner = winner; endGame(ally(ME) === winner); }
@@ -1253,6 +1364,9 @@ function newGame(cfg) {
   for (let seed = 1 + ((Math.random() * 1e6) | 0); ; seed++) {
     m = genMap(seed, cfg.sea, four); G.terrain = m.terrain; G.ore = m.ore;
     const reach = (gx, gy) => { const p = findPath(8, MH - 7, gx, gy); return p.length && p[p.length - 1][0] === gx && p[p.length - 1][1] === gy; };
+    const mreach = cfg.mission != null && MISSIONS[cfg.mission].reach ? MISSIONS[cfg.mission].reach.map(([fx, fy]) => [Math.round(MW * fx), Math.round(MH * fy)]) : [];
+    for (const [rx, ry] of mreach) for (let y = ry - 2; y <= ry + 2; y++) for (let x = rx - 2; x <= rx + 2; x++) if (inb(x, y) && G.terrain[y * MW + x] === 2) G.terrain[y * MW + x] = 0;   // 关卡要用的地点先清出空地
+    if (!mreach.every(([x, y]) => reach(x, y))) continue;
     // 各方基地之间要连通，油井和中立科技建筑也必须能走到
     if (act.every(t => { if (!t) return true; const b = basePos(t); return reach(b.gx, b.gy); }) && m.oil.concat(m.tech.map(([, x, y]) => [x, y])).every(([x, y]) => reach(x, y))) break;
   }
@@ -1267,7 +1381,9 @@ function newGame(cfg) {
   for (const [x, y] of m.bridges) mkBridge(x, y);
   if (cfg.mode === 'koth') { G.points = [[0.5, 0.5], [0.3, 0.3], [0.7, 0.7]].map(([fx, fy]) => { const p = nearestFree((MW * fx) | 0, (MH * fy) | 0); return { x: p[0], y: p[1], owner: -1, capBy: -1, prog: 0 }; }); G.score = {}; }
   if (cfg.mode === 'surv') G.surv = { wave: 0, t: 60 };
-  const ms = mission(); if (ms && ms.setup) ms.setup();
+  if (cfg.mode === 'ctf') { G.score = {}; G.flags = act.filter(t => !(cfg.mode === 'surv' && t === 1)).map(t => { const b = basePos(t), h = nearestFree(b.gx, b.gy); return { team: t, hx: h[0] * TILE + 16, hy: h[1] * TILE + 16, x: h[0] * TILE + 16, y: h[1] * TILE + 16, carrier: null }; }); }
+  if (cfg.mode === 'eco') G.score = {};
+  G.ms = {}; const ms = mission(); if (ms && ms.setup) ms.setup();
   renderTerrain(); goHome(); updFog();
   toast(ms ? '任务：' + ms.brief : '指挥官，先建造发电厂，再建精炼厂采矿');
   if (!cfg.pvp) toast('你的国家：' + FAC[facOf(ME)].name + '　' + FAC[facOf(ME)].perk);
@@ -1280,7 +1396,7 @@ function eliminate(t, why) {
 }
 function fullState() {
   const rid = e => e && !e.dead ? e.id : null;
-  return { v: 4, dead: G.dead, points: G.points, score: G.score, surv: G.surv, cfg: G.cfg, time: G.time, nextId, zoom, cam: G.cam, teams: G.teams, ais: G.ais, stats: G.stats, nukes: G.nukes, crates: G.crates, crateT: G.crateT, oreT: G.oreT, ruins: G.ruins,
+  return { v: 4, dead: G.dead, points: G.points, score: G.score, surv: G.surv, flags: G.flags, ms: G.ms, cfg: G.cfg, time: G.time, nextId, zoom, cam: G.cam, teams: G.teams, ais: G.ais, stats: G.stats, nukes: G.nukes, crates: G.crates, crateT: G.crateT, oreT: G.oreT, ruins: G.ruins,
     terrain: Array.from(G.terrain), ore: Array.from(G.ore, Math.round), exp: Array.from(G.exp),
     units: G.units.filter(u => !u.dead).map(u => Object.assign({}, u, { def: undefined, target: rid(u.target), cap: rid(u.cap), ref: rid(u.ref), board: rid(u.board),
       cargo: u.cargo ? u.cargo.map(c => Object.assign({}, c, { def: undefined, target: null, cap: null, ref: null, board: null })) : undefined })),
@@ -1289,7 +1405,7 @@ function fullState() {
 }
 function restore(d) {
   baseState(d.cfg);
-  Object.assign(G, { points: d.points, score: d.score, surv: d.surv, dead: d.dead || G.dead, time: d.time, cam: d.cam, teams: d.teams, ais: d.ais || (d.ai ? { 1: d.ai } : G.ais), stats: d.stats, nukes: d.nukes, crates: d.crates, crateT: d.crateT, oreT: d.oreT,
+  Object.assign(G, { points: d.points, score: d.score, surv: d.surv, flags: d.flags, ms: d.ms || {}, dead: d.dead || G.dead, time: d.time, cam: d.cam, teams: d.teams, ais: d.ais || (d.ai ? { 1: d.ai } : G.ais), stats: d.stats, nukes: d.nukes, crates: d.crates, crateT: d.crateT, oreT: d.oreT,
     terrain: Uint8Array.from(d.terrain), ore: Float32Array.from(d.ore), exp: Uint8Array.from(d.exp) });
   zoom = d.zoom || 1; nextId = d.nextId;
   const byId = new Map();
@@ -1467,14 +1583,14 @@ function sendSnap() {
   const b = G.blds.map(b => [b.id, b.team, BT.indexOf(b.type), b.tx, b.ty, Math.ceil(b.hp), R(b.tAngle * 100), b.repairing ? 1 : 0, b.rally ? b.rally[0] : -1, b.rally ? b.rally[1] : -1]);
   const p = G.projs.map(p => [R(p.x), R(p.y), WPN.indexOf(p.wpn), R((p.a || 0) * 100)]);
   const ore = []; for (let i = 0; i < N; i++) { const v = G.ore[i], o = NET.oreSent[i]; if (Math.abs(v - o) > 60 || (v <= 0) !== (o <= 0)) { ore.push(i, R(v)); NET.oreSent[i] = v; } }
-  netSend({ t: 's', time: G.time, teams: G.teams, stats: G.stats, u, b, p, ore, nukes: G.nukes, crates: G.crates, fx: NET.fx, gone: NET.gone, ruins: G.ruins.map(r => [r.id, r.tx, r.ty]), msgs: NET.msgs, dead: G.dead, points: G.points, score: G.score, surv: G.surv, over: G.over, winner: G.winner });
+  netSend({ t: 's', time: G.time, teams: G.teams, stats: G.stats, u, b, p, ore, nukes: G.nukes, crates: G.crates, fx: NET.fx, gone: NET.gone, ruins: G.ruins.map(r => [r.id, r.tx, r.ty]), msgs: NET.msgs, dead: G.dead, points: G.points, score: G.score, surv: G.surv, flags: G.flags, over: G.over, winner: G.winner });
   NET.fx = []; NET.msgs = {}; NET.gone = [];
 }
 function applySnap(s) {
   const now = performance.now(), E = NET.ents, live = new Set();
   NET.iv = clamp(now - NET.tSnap, 60, 400); NET.tSnap = now;
   if (s.ruins) G.ruins = s.ruins.map(([id, tx, ty]) => ({ id, ruin: true, isB: true, team: NEUTRAL, tx, ty, w: BD.bridge.w, h: BD.bridge.h, x: (tx + 3) * TILE, y: (ty + 1) * TILE, dead: false, def: { name: '断桥', hp: 1 }, hp: 1 }));
-  G.time = s.time; G.teams = s.teams; G.stats = s.stats; G.nukes = s.nukes; G.crates = s.crates; G.dead = s.dead; G.points = s.points; G.score = s.score; G.surv = s.surv;
+  G.time = s.time; G.teams = s.teams; G.stats = s.stats; G.nukes = s.nukes; G.crates = s.crates; G.dead = s.dead; G.points = s.points; G.score = s.score; G.surv = s.surv; G.flags = s.flags;
   for (const a of s.u) {
     let u = E.get(a[0]);
     if (!u) { const type = UT[a[2]]; u = { id: a[0], team: a[1], type, def: UD[type], x: a[3], y: a[4], dead: false, order: 'idle' }; E.set(u.id, u); G.units.push(u); }
@@ -1769,6 +1885,11 @@ function unitHull(c, type, team) {
         c.fillStyle = g; c.beginPath(); c.moveTo(-14, -7.5); c.lineTo(9, -7.5); c.lineTo(14, -3.5); c.lineTo(14, 3.5); c.lineTo(9, 7.5); c.lineTo(-14, 7.5); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 1; c.stroke(); }
       block(c, -14.5, -4.5, 3.5, 9, shade(M, -0.35), 1); glass(c, 10, -3.6, 2.2, 7.2);
       c.strokeStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.moveTo(-8, -7.5); c.lineTo(-8, 7.5); c.moveTo(2, -7.5); c.lineTo(2, 7.5); c.stroke(); break;
+    case 'truck':                                                      // 补给车：驾驶室 + 盖着篷布的货厢
+      c.fillStyle = '#14171c'; for (const wx of [-13, -4, 7]) { rr(c, wx, -10.5, 6.5, 3.5, 1.5); c.fill(); rr(c, wx, 7, 6.5, 3.5, 1.5); c.fill(); }
+      block(c, 5, -7.5, 10, 15, M, 2); glass(c, 11.5, -5.5, 2.4, 11);
+      block(c, -16, -8.5, 20, 17, '#6b7c45', 2); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1; c.beginPath(); for (let k = -12; k < 4; k += 5) { c.moveTo(k, -8.5); c.lineTo(k, 8.5); } c.stroke();
+      c.fillStyle = '#fde047'; c.fillRect(-9, -2, 6, 4); break;
     case 'mend':                                                       // 维修车：车斗里有吊臂和绿十字
       c.fillStyle = '#14171c'; for (const [wx, wy] of [[-11, -10], [4, -10], [-11, 6.5], [4, 6.5]]) { rr(c, wx, wy, 7.5, 3.5, 1.5); c.fill(); }
       block(c, -12, -7, 24, 14, '#d4d4d8', 2); block(c, 4, -7, 8, 14, M, 2); glass(c, 9.5, -5, 2, 10);
@@ -1817,7 +1938,7 @@ function unitTurret(c, type, team) {
   }
 }
 function drawUnit(c, u) {
-  const d = u.def, air = d.dom === 'air', H = UBOX / 2, turreted = d.cat !== 'inf' && !['harv', 'heli', 'v3', 'mend', 'bomber', 'sub'].includes(u.type);
+  const d = u.def, air = d.dom === 'air', H = UBOX / 2, turreted = d.cat !== 'inf' && !['harv', 'heli', 'v3', 'mend', 'bomber', 'sub', 'truck'].includes(u.type);
   c.save(); c.translate(u.x, u.y); if (G && d.stealth && hid(u)) c.globalAlpha = 0.45;
   const A = c.globalAlpha;
   if (d.dom !== 'sea') { const sw = d.r * 2.9, sh = d.r * 2.1; c.globalAlpha = air ? 0.5 : 0.8; c.drawImage(shadowSprite(), (air ? 10 : 1.5) - sw / 2, (air ? 18 : 3.5) - sh / 2, sw, sh); c.globalAlpha = A; }
@@ -1856,6 +1977,18 @@ function drawBridges() {
     for (const [px, len] of [[x, TILE * 1.4], [x + w - TILE * 1.4, TILE * 1.4]]) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(px + 3, y + 7, len, h - 4); c.fillStyle = '#78716c'; c.fillRect(px, y + 3, len, h - 6); c.fillStyle = '#44403c'; c.fillRect(px, y + 1, len, 4); c.fillRect(px, y + h - 5, len, 4); }
     c.fillStyle = '#57534e'; for (let k = 0; k < 4; k++) { const px = x + w * (0.3 + k * 0.13), py = y + h * (0.25 + ((k * 37) % 50) / 100); c.save(); c.translate(px, py); c.rotate(k * 0.7); c.fillRect(-6, -3, 12, 6); c.restore(); }
   }
+}
+// 旗台 + 旗帜；被扛着时画在扛旗单位头顶
+function drawFlag(f) {
+  const c = ctx, col = TC[f.team].m, carried = f.carrier != null;
+  if (!friendly(f.team) && !carried && !G.exp[((f.y / TILE) | 0) * MW + ((f.x / TILE) | 0)]) return;
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(f.hx + 2, f.hy + 6, 13, 6, 0, 0, 7); c.fill();
+  block(c, f.hx - 11, f.hy - 4, 22, 9, '#4b5563', 3); c.strokeStyle = col; c.lineWidth = 2; c.strokeRect(f.hx - 11, f.hy - 4, 22, 9);
+  if (carried) { const u = G.units.find(u => u.id === f.carrier); if (!u || (!friendly(u.team) && !G.vis[uty(u) * MW + utx(u)])) return; }
+  const x = f.x, y = f.y - (carried ? 10 : 0), wave = Math.sin(G.time * 6 + f.team) * 2;
+  c.fillStyle = '#e5e7eb'; c.fillRect(x - 1, y - 30, 2.4, 30);
+  c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 1.4, y - 30); c.quadraticCurveTo(x + 11, y - 30 + wave, x + 20, y - 25); c.lineTo(x + 1.4, y - 18); c.closePath(); c.fill(); c.stroke();
+  if (carried) { c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash([3, 3]); c.beginPath(); c.arc(f.x, f.y, 18, 0, 7); c.stroke(); c.setLineDash([]); }
 }
 function hpBar(x, y, w, r) {
   r = r < 0 ? 0 : r > 1 ? 1 : r;
@@ -2013,6 +2146,13 @@ function render() {
     block(ctx, cx - 7, cy - 4, 14, 7, '#6b7280', 2); ctx.fillStyle = '#d1d5db'; ctx.fillRect(cx - 1.5, cy - 30, 3, 28);
     ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx + 1.5, cy - 30); ctx.lineTo(cx + 22, cy - 24); ctx.lineTo(cx + 1.5, cy - 17); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
+  if (G.ms && G.ms.zone) {                                            // 护送关卡的目的地
+    const z = G.ms.zone, cx = z.x * TILE + 16, cy = z.y * TILE + 16, R = z.r * TILE + 16;
+    ctx.globalAlpha = 0.14; ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.setLineDash([10, 8]); ctx.lineWidth = 2; ctx.strokeStyle = '#4ade80'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(z.label, cx + 1, cy - R - 5); ctx.fillStyle = '#bbf7d0'; ctx.fillText(z.label, cx, cy - R - 6); ctx.textAlign = 'left';
+  }
+  if (G.flags) for (const f of G.flags) drawFlag(f);
   for (const c of G.crates) {
     if (!G.exp[c.y * MW + c.x]) continue; const px = c.x * TILE + 16, py = c.y * TILE + 16;
     ctx.fillStyle = '#451a03'; ctx.fillRect(px - 10, py - 10, 20, 20); ctx.fillStyle = '#d97706'; ctx.fillRect(px - 8, py - 8, 16, 16);
@@ -2159,6 +2299,8 @@ function renderMini() {
   for (const u of G.units) { if (!friendly(u.team) && (!G.vis[uty(u) * MW + utx(u)] || hid(u))) continue; mctx.fillStyle = TC[u.team].l; mctx.fillRect(u.x / TILE * S - 1, u.y / TILE * S - 1, 2.5, 2.5); }
   mctx.imageSmoothingEnabled = true; mctx.drawImage(G.fogC, 0, 0, 184, 184);
   if (G.points) for (const p of G.points) { mctx.fillStyle = p.owner >= 0 ? allyColor(p.owner) : '#fff'; mctx.strokeStyle = '#000'; mctx.beginPath(); mctx.arc((p.x + 0.5) * S, (p.y + 0.5) * S, 4, 0, 7); mctx.fill(); mctx.stroke(); }
+  if (G.flags) for (const f of G.flags) { mctx.fillStyle = TC[f.team].m; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1; mctx.fillRect(f.x / TILE * S - 3, f.y / TILE * S - 3, 6, 6); mctx.strokeRect(f.x / TILE * S - 3, f.y / TILE * S - 3, 6, 6); }
+  if (G.ms && G.ms.zone) { mctx.strokeStyle = '#4ade80'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc((G.ms.zone.x + 0.5) * S, (G.ms.zone.y + 0.5) * S, G.ms.zone.r * S, 0, 7); mctx.stroke(); }
   for (const n of G.nukes) { mctx.fillStyle = '#ef4444'; mctx.beginPath(); mctx.arc(n.x / TILE * S, n.y / TILE * S, 4 + ((G.time * 3) % 1) * 5, 0, 7); mctx.fill(); }
   mctx.strokeStyle = '#fff'; mctx.lineWidth = 1; mctx.strokeRect(G.cam.x / TILE * S + .5, G.cam.y / TILE * S + .5, VW / zoom / TILE * S, VH / zoom / TILE * S);
 }
@@ -2333,7 +2475,7 @@ function finishSelect() {
   if (d.shift) { const s = new Set(G.sel.filter(e => !e.isB)); for (const p of picked) if (!p.isB) s.add(p); G.sel = [...s]; } else G.sel = picked;
 }
 function selectSameType(o) { G.sel = G.units.filter(u => u.team === ME && u.type === o.type && u.x > G.cam.x && u.x < G.cam.x + VW / zoom && u.y > G.cam.y && u.y < G.cam.y + VH / zoom); }
-function goHome() { const b = G.blds.find(b => b.team === ME && b.type === 'cy') || G.blds.find(b => b.team === ME); if (b) centerOn(b.x, b.y); }
+function goHome() { const b = G.blds.find(b => b.team === ME && b.type === 'cy') || G.blds.find(b => b.team === ME) || G.units.find(u => u.team === ME && !u.dead); if (b) centerOn(b.x, b.y); }
 function sellSelected() {
   if (G.sel.length !== 1 || !G.sel[0].isB || G.sel[0].team !== ME) return;
   act({ t: 'sell', id: G.sel[0].id }); G.sel = [];
@@ -2552,7 +2694,9 @@ setInterval(() => {
 }, 250);
 
 const menu = { size: 72, sea: false, mode: 'ffa', bots: 0, botLv: 1, fac: 'n', gm: 'dom', cash: 5000 };
-const GM_DESC = { dom: '摧毁敌方所有建筑获胜', koth: '地图上有 3 个据点，派地面部队驻守占领，积分先到 ' + KOTH_WIN + ' 的一方获胜（摧毁对方也算赢）', surv: '只限单机：没有敌方基地，坚持抵挡 ' + SURV_N + ' 波越来越强的敌军' };
+const GM_DESC = { dom: '摧毁敌方所有建筑获胜', koth: '地图上有 3 个据点，派地面部队驻守占领，积分先到 ' + KOTH_WIN + ' 的一方获胜（摧毁对方也算赢）', surv: '只限单机：没有敌方基地，坚持抵挡 ' + SURV_N + ' 波越来越强的敌军',
+  ctf: '每方基地旁有一面旗。派地面部队碰到敌方旗帜即可扛起，扛回自家旗台得 1 分，先得 ' + CTF_WIN + ' 分获胜（摧毁对方也算赢）',
+  eco: '采矿、油井、补给站带来的收入累计计分，花掉不扣分。先累计到 $' + ECO_WIN + ' 获胜，可以袭击对方采矿车拖慢对手' };
 function menuDesc() { const f = FAC[menu.fac]; $('facDesc').textContent = f ? f.perk + '｜专属：' + f.units : '开局时随机分配一个国家'; $('gmDesc').textContent = GM_DESC[menu.gm]; }
 const pickBtn = (sel, key, conv) => document.querySelectorAll('#overlay [' + sel + ']').forEach(b => b.onclick = () => { menu[key] = conv(b.getAttribute(sel)); document.querySelectorAll('#overlay [' + sel + ']').forEach(o => o.classList.toggle('sel', o === b)); menuDesc(); if (key === 'fac' && NET.role === 'guest') netSend({ t: 'fac', f: menu.fac }); showLobby(); });
 pickBtn('data-fac', 'fac', v => v); pickBtn('data-gm', 'gm', v => v); pickBtn('data-cash', 'cash', v => +v); menuDesc();
