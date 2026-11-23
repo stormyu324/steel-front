@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>钢铁前线 · 即时战略</title>
+<title>浮岩战线 · 即时战略</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -135,7 +135,7 @@
     <b>P</b> 暂停　<b>M</b> 静音<br>
     右键点按钮可取消生产<br>
     选中兵营 / 工厂后右键地面设集结点<br>
-    工程师可占领敌方建筑、油井和中立科技建筑（医院 / 补给站 / 前哨雷达），修复己方建筑
+    工程师可占领敌方建筑、能源站和中立科技建筑（医院 / 补给站 / 前哨雷达），修复己方建筑
   </div>
 </div>
 <div id="tbar">
@@ -144,18 +144,19 @@
 <div id="chatBox"><button id="chatCh">全体</button><input id="chatIn" maxlength="120" placeholder="输入消息，回车发送" autocomplete="off"><button id="chatSend">发送</button></div>
 <div id="overlay">
   <div class="panel">
-    <h1>钢铁前线</h1>
-    <p>采集矿石、建设基地、组建海陆空军，摧毁敌方所有建筑。</p>
+    <h1>浮岩战线</h1>
+    <p>在虚构的浮岩星，三支开拓团体争夺晶矿与能源站。采矿、建造基地，调度陆海空单位。</p>
     <button id="mContinue" class="big" style="display:none">▶ 继续上次游戏</button>
     <div class="opt"><span>地图大小</span><button data-size="56">小</button><button data-size="72" class="sel">中</button><button data-size="96">大</button></div>
     <div class="opt"><span>地图类型</span><button data-sea="0" class="sel">内陆</button><button data-sea="1">海岛（可造海军）</button></div>
-    <div class="opt"><span>国家</span><button data-fac="n" class="sel">北盟</button><button data-fac="r">红色联邦</button><button data-fac="e">东方帝国</button><button data-fac="?">随机</button></div>
+    <div class="opt"><span>阵营</span><button data-fac="n" class="sel">◇ 棱光勘探团</button><button data-fac="r">⬡ 赤炉工造社</button><button data-fac="e">△ 逐风航会</button><button data-fac="?">随机</button></div>
     <p id="facDesc" class="desc"></p>
     <div class="opt"><span>玩法</span><button data-gm="dom" class="sel">歼灭战</button><button data-gm="koth">占领据点</button><button data-gm="surv">生存挑战</button><button data-gm="ctf">夺旗</button><button data-gm="eco">经济竞赛</button></div>
     <p id="gmDesc" class="desc"></p>
     <div class="opt"><span>起始资金</span><button data-cash="5000" class="sel">5000</button><button data-cash="10000">10000</button><button data-cash="20000">20000</button></div>
     <div class="opt"><span>遭遇战</span><button data-d="0">简单</button><button data-d="1">普通</button><button data-d="2">困难</button></div>
     <div class="opt"><span>战役</span><span id="missions"></span></div>
+    <p class="desc">部分设定与战役文案由生成式 AI 辅助改写。游戏运行时不提供 AI 生成服务。</p>
     <div class="opt"><span>联机模式</span><button data-mode="ffa" class="sel">混战</button><button data-mode="team">2v2 组队</button><button data-mode="coop">合作打电脑</button></div>
     <div class="opt"><span>电脑补位</span><button data-bots="0" class="sel">无</button><button data-bots="1">1 个</button><button data-bots="2">2 个</button><button data-bots="3">3 个</button><br><span></span><button data-botlv="0">简单</button><button data-botlv="1" class="sel">普通</button><button data-botlv="2">困难</button></div>
     <div class="opt"><span>联机对战</span><button id="mpCreate">创建房间</button><input id="mpCode" placeholder="房间号" maxlength="4" inputmode="numeric" autocomplete="off"><button id="mpJoin">加入</button></div>
@@ -172,9 +173,9 @@
       · 放置建筑时拖动调整位置，点「确认放置」才会落地<br>
       · 长按生产按钮可取消生产<br></span>
       · 点击建造；建筑完成后再点一次按钮，在基地附近放置（船坞要放在水面上）<br>
-      · 精炼厂自带一辆采矿车，会自动采矿；电力不足时生产减速、磁暴线圈停机<br>
-      · 工程师可占领敌方建筑和中立油井（油井持续产出资金）<br>
-      · 直升机只有步兵、吉普、猛犸、炮艇和防空炮能打到<br>
+      · 精炼厂自带一辆采矿车，会自动采矿；电力不足时生产减速、弧能防御塔停机<br>
+      · 工程师可占领敌方建筑和中立能源站（能源站持续产出资金）<br>
+      · 直升机只有步兵、吉普、磐岩重装车、炮艇和防空炮能打到<br>
       · 游戏每 30 秒自动存档，也可点「保存」<br>
       · 联机对战：一人创建房间，把房间号发给朋友加入，人齐后房主点「开始游戏」（最多 4 方）<br>
       · 可以用电脑补位：选好数量和难度，电脑会占用空座位；「合作打电脑」是所有玩家一队对抗电脑<br>
@@ -185,6 +186,17 @@
 </div>
 
 <script>
+// ── 稳定性：尽早记录报错，供隐藏的诊断面板查看（连点标题 5 次，或网址加 ?debug=1）
+const DIAG = { errs: [], last: 0 };
+function diagErr(where, e) {
+  const msg = (where ? where + '：' : '') + (e && (e.stack || e.message) || String(e));
+  const top = DIAG.errs[DIAG.errs.length - 1];
+  if (top && top.msg === msg) { top.n++; top.t = Date.now(); } else { DIAG.errs.push({ msg: msg.slice(0, 600), n: 1, t: Date.now() }); if (DIAG.errs.length > 30) DIAG.errs.shift(); }
+}
+addEventListener('error', e => diagErr('脚本', e.error || e.message));
+addEventListener('unhandledrejection', e => diagErr('Promise', e.reason));
+// 手机 / 平板等内存较小的环境：降低画布分辨率和贴图缓存精度，避免画布内存超限导致黑屏闪烁
+const LOWMEM = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|OpenHarmony/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
 'use strict';
 // ───────────────────────── 常量与定义 ─────────────────────────
 const TILE = 32, HARV_CAP = 700, DT = 1 / 30, SAVE_KEY = 'steelfront_save', PROG_KEY = 'steelfront_prog';
@@ -198,19 +210,19 @@ const BD = {
   radar: { name: '雷达站',   w: 2, h: 2, hp: 700,  power: -40, cost: 1000, req: 'fac' },
   tech:  { name: '科技中心', w: 2, h: 2, hp: 800,  power: -60, cost: 2000, req: 'radar' },
   tur:   { name: '炮塔',     w: 1, h: 1, hp: 450,  power: -25, cost: 500,  req: 'bar', range: 6.5, dmg: 28, rof: 1.1, wpn: 'shell' },
-  tesla: { name: '磁暴线圈', w: 1, h: 1, hp: 500,  power: -75, cost: 1200, req: 'radar', range: 7, dmg: 110, rof: 2.2, wpn: 'tesla' },
-  silo:  { name: '导弹井',   w: 2, h: 2, hp: 900,  power: -80, cost: 3000, req: 'tech' },
+  tesla: { name: '弧能防御塔', w: 1, h: 1, hp: 500,  power: -75, cost: 1200, req: 'radar', range: 7, dmg: 110, rof: 2.2, wpn: 'tesla' },
+  silo:  { name: '脉冲阵列',   w: 2, h: 2, hp: 900,  power: -80, cost: 3000, req: 'tech' },
   flak:  { name: '防空炮',   w: 1, h: 1, hp: 450,  power: -30, cost: 600,  req: 'radar', range: 8, dmg: 26, rof: 0.45, wpn: 'flak', aa: true, aaOnly: true },
   air:   { name: '机场',     w: 3, h: 2, hp: 800,  power: -50, cost: 1500, req: 'radar' },
   yard:  { name: '船坞',     w: 3, h: 3, hp: 1000, power: -30, cost: 1200, req: 'ref', water: true },
-  oil:   { name: '油井',     w: 2, h: 2, hp: 800,  power: 0,   cost: 0, cap: true, desc: '每秒 +$10' },
+  oil:   { name: '能源站',     w: 2, h: 2, hp: 800,  power: 0,   cost: 0, cap: true, desc: '每秒 +$10' },
   // 中立科技建筑：散布在地图上，派工程师占领后获得效果
   hosp:  { name: '战地医院', w: 2, h: 2, hp: 800,  power: 0,   cost: 0, cap: true, desc: '附近 5 格内己方步兵持续回血' },
   depot: { name: '补给站',   w: 2, h: 2, hp: 800,  power: 0,   cost: 0, cap: true, desc: '占领时 +$1000，之后每 60 秒 +$500' },
   outpost: { name: '前哨雷达', w: 2, h: 2, hp: 700, power: 0,   cost: 0, cap: true, desc: '超大视野，并能发现 8 格内的潜艇' },
   bridge: { name: '桥梁',    w: 6, h: 2, hp: 1500, power: 0,   cost: 0, water: true, bridge: true },
-  // 国家专属防御
-  ptower: { name: '光棱塔',   w: 1, h: 1, hp: 550,  power: -80, cost: 1300, req: 'radar', range: 8.5, dmg: 85, rof: 2.5, wpn: 'prism', splash: 30, lp: true, fac: 'n' },
+  // 阵营专属防御
+  ptower: { name: '聚光塔',   w: 1, h: 1, hp: 550,  power: -80, cost: 1300, req: 'radar', range: 8.5, dmg: 85, rof: 2.5, wpn: 'prism', splash: 30, lp: true, fac: 'n' },
   sentry: { name: '哨戒炮',   w: 1, h: 1, hp: 420,  power: -15, cost: 450,  req: 'bar', range: 6, dmg: 10, rof: 0.2, wpn: 'bullet', fac: 'r' },
   wtower: { name: '波能塔',   w: 1, h: 1, hp: 650,  power: -60, cost: 1200, req: 'radar', range: 4.5, dmg: 55, rof: 1.8, wpn: 'pulse', lp: true, fac: 'e' },
 };
@@ -224,13 +236,13 @@ const UD = {
   ltank:   { name: '轻型坦克', cat: 'veh', cost: 600,  hp: 280,  speed: 88,  range: 5,   dmg: 22, rof: 0.9,  wpn: 'shell',  r: 11, sight: 7, from: 'fac' },
   htank:   { name: '重型坦克', cat: 'veh', cost: 1100, hp: 520,  speed: 60,  range: 5.5, dmg: 42, rof: 1.3,  wpn: 'shell',  r: 13, sight: 7, from: 'fac', req: 'radar' },
   arty:    { name: '自行火炮', cat: 'veh', cost: 900,  hp: 150,  speed: 50,  range: 10,  dmg: 70, rof: 3.2,  wpn: 'arty',   r: 12, sight: 7, from: 'fac', req: 'radar', splash: 42 },
-  mammoth: { name: '猛犸坦克', cat: 'veh', cost: 1800, hp: 1100, speed: 44,  range: 6,   dmg: 60, rof: 1.2,  wpn: 'shell',  r: 15, sight: 7, from: 'fac', req: 'tech', regen: 6, aa: true },
-  // 国家专属单位
+  mammoth: { name: '磐岩重装车', cat: 'veh', cost: 1800, hp: 1100, speed: 44,  range: 6,   dmg: 60, rof: 1.2,  wpn: 'shell',  r: 15, sight: 7, from: 'fac', req: 'tech', regen: 6, aa: true },
+  // 阵营专属单位
   sniper:  { name: '狙击手',   cat: 'inf', cost: 450,  hp: 40,   speed: 42,  range: 8.5, dmg: 70, rof: 2.2, wpn: 'snipe',   r: 6,  sight: 10, from: 'bar', req: 'radar', fac: 'n' },
-  prism:   { name: '光棱坦克', cat: 'veh', cost: 1300, hp: 230,  speed: 62,  range: 8,   dmg: 70, rof: 2.6, wpn: 'prism',   r: 12, sight: 8,  from: 'fac', req: 'radar', splash: 30, fac: 'n' },
-  ttroop:  { name: '磁暴步兵', cat: 'inf', cost: 500,  hp: 120,  speed: 40,  range: 3.2, dmg: 45, rof: 1.2, wpn: 'tesla',   r: 7,  sight: 6,  from: 'bar', req: 'radar', fac: 'r' },
-  v3:      { name: 'V3 火箭车', cat: 'veh', cost: 1200, hp: 160, speed: 52,  range: 14,  dmg: 150, rof: 6, wpn: 'missile',  r: 13, sight: 7,  from: 'fac', req: 'radar', splash: 60, fac: 'r' },
-  apoc:    { name: '天启坦克', cat: 'veh', cost: 2200, hp: 1500, speed: 40,  range: 6,   dmg: 75, rof: 1.4, wpn: 'shell',   r: 18, sight: 7,  from: 'fac', req: 'tech', regen: 8, aa: true, fac: 'r' },
+  prism:   { name: '聚光战车', cat: 'veh', cost: 1300, hp: 230,  speed: 62,  range: 8,   dmg: 70, rof: 2.6, wpn: 'prism',   r: 12, sight: 8,  from: 'fac', req: 'radar', splash: 30, fac: 'n' },
+  ttroop:  { name: '电弧护卫', cat: 'inf', cost: 500,  hp: 120,  speed: 40,  range: 3.2, dmg: 45, rof: 1.2, wpn: 'tesla',   r: 7,  sight: 6,  from: 'bar', req: 'radar', fac: 'r' },
+  v3:      { name: '远程脉冲车', cat: 'veh', cost: 1200, hp: 160, speed: 52,  range: 14,  dmg: 150, rof: 6, wpn: 'missile',  r: 13, sight: 7,  from: 'fac', req: 'radar', splash: 60, fac: 'r' },
+  apoc:    { name: '熔炉重装车', cat: 'veh', cost: 2200, hp: 1500, speed: 40,  range: 6,   dmg: 75, rof: 1.4, wpn: 'shell',   r: 18, sight: 7,  from: 'fac', req: 'tech', regen: 8, aa: true, fac: 'r' },
   mech:    { name: '战斗机甲', cat: 'veh', cost: 650,  hp: 260,  speed: 105, range: 5,   dmg: 12, rof: 0.28, wpn: 'bullet', r: 11, sight: 8,  from: 'fac', aa: true, fac: 'e' },
   rail:    { name: '磁轨坦克', cat: 'veh', cost: 1400, hp: 420,  speed: 66,  range: 9,   dmg: 90, rof: 2.4, wpn: 'rail',    r: 13, sight: 8,  from: 'fac', req: 'radar', fac: 'e' },
   heli:    { name: '武装直升机', cat: 'veh', q: 'air', dom: 'air', cost: 1200, hp: 220, speed: 120, range: 5,  dmg: 26, rof: 0.8, wpn: 'rocket', r: 12, sight: 8, from: 'air', aa: true },
@@ -243,18 +255,18 @@ const UD = {
   truck:   { name: '补给车',   cat: 'veh', cost: 0,    hp: 480,  speed: 52,  r: 12, sight: 6 },          // 只在护送关卡出现，不能生产
   sub:     { name: '潜艇',     cat: 'veh', q: 'sea', dom: 'sea', cost: 1000, hp: 380, speed: 72,  range: 6.5, dmg: 85, rof: 3,   wpn: 'torp',   r: 12, sight: 7, from: 'yard', seaOnly: true, stealth: true },
 };
-const SUP = { name: '战术导弹', cost: 0 }, NUKE_T = 210, NUKE_R = 176;
+const SUP = { name: '能量脉冲', cost: 0 }, NUKE_T = 210, NUKE_R = 176;
 const MOD = { bullet: { inf: 1, veh: 0.25, bld: 0.2 }, shell: { inf: 0.45, veh: 1, bld: 0.75 }, rocket: { inf: 0.35, veh: 1.15, bld: 1 },
   tesla: { inf: 1, veh: 1, bld: 0.5 }, flame: { inf: 1.4, veh: 0.25, bld: 0.9 }, arty: { inf: 0.9, veh: 0.6, bld: 1.1 }, nuke: { inf: 1.5, veh: 0.9, bld: 1 }, flak: { inf: 0.5, veh: 1, bld: 0.3 },
   snipe: { inf: 1.6, veh: 0.08, bld: 0.05 }, prism: { inf: 0.9, veh: 0.85, bld: 1 }, rail: { inf: 0.7, veh: 1.1, bld: 0.8 }, missile: { inf: 1, veh: 0.8, bld: 1.3 }, pulse: { inf: 1, veh: 0.8, bld: 0.2 },
   bomb: { inf: 0.9, veh: 0.85, bld: 1.3 }, torp: { inf: 0, veh: 1.3, bld: 0.6 } };
 const TC = [{ m: '#3b82f6', d: '#1e3a8a', l: '#93c5fd' }, { m: '#ef4444', d: '#7f1d1d', l: '#fca5a5' }, { m: '#22c55e', d: '#14532d', l: '#86efac' }, { m: '#eab308', d: '#713f12', l: '#fde68a' }, { m: '#a8a29e', d: '#57534e', l: '#e7e5e4' }];
 const NEUTRAL = 4, TN = ['蓝', '红', '绿', '黄'];
-// 国家：各有一项特性和几种专属兵种
+// 阵营：各有一项特性和几种专属兵种
 const FAC = {
-  n: { name: '北盟',     perk: '精密科技：所有车辆射程 +1 格', units: '狙击手、光棱坦克、光棱塔' },
-  r: { name: '红色联邦', perk: '重装火力：所有车辆伤害 +20%', units: '磁暴步兵、V3 火箭车、天启坦克、哨戒炮' },
-  e: { name: '东方帝国', perk: '疾风：移动速度 +15%，生产速度 +10%', units: '战斗机甲、磁轨坦克、波能塔' },
+  n: { name: '棱光勘探团', mark: '◇', perk: '精密科技：所有车辆射程 +1 格', units: '狙击手、聚光战车、聚光塔' },
+  r: { name: '赤炉工造社', mark: '⬡', perk: '重装火力：所有车辆伤害 +20%', units: '电弧护卫、远程脉冲车、熔炉重装车、哨戒炮' },
+  e: { name: '逐风航会', mark: '△', perk: '疾风：移动速度 +15%，生产速度 +10%', units: '战斗机甲、磁轨坦克、波能塔' },
 };
 const facPick = f => FAC[f] ? f : 'nre'[(Math.random() * 3) | 0];
 const facOf = t => (G && G.cfg.fac && G.cfg.fac[t]) || 'n';
@@ -284,18 +296,18 @@ const bridgeAt = (tx, ty) => G.blds.find(b => b.def.bridge && !b.dead && tx >= b
 const ruinAt = (tx, ty) => G.ruins.find(r => tx >= r.tx - 1 && tx <= r.tx + r.w && ty >= r.ty - 1 && ty <= r.ty + r.h) || null;
 // 战役关卡
 const MISSIONS = [
-  { name: '一 · 滩头阵地', brief: '摧毁敌方前哨基地。本关只能使用基础科技。', obj: '摧毁敌方所有建筑', cfg: { level: 0, size: 56, sea: false }, ban: ['radar', 'tech', 'tesla', 'silo', 'air', 'flak', 'yard'] },
-  { name: '二 · 夺取油田', brief: '派工程师占领地图上的油井，控制至少 3 座即可获胜。油井被毁太多则失败。', obj: '占领至少 3 座油井', cfg: { level: 1, size: 72, sea: false }, ban: ['tech', 'silo'],
+  { name: '一 · 灰苔前哨', brief: '灰苔谷的勘探队遭到对手前哨阻拦。用基础科技建造基地，摧毁对手的建筑。', obj: '摧毁敌方所有建筑', cfg: { level: 0, size: 56, sea: false }, ban: ['radar', 'tech', 'tesla', 'silo', 'air', 'flak', 'yard'] },
+  { name: '二 · 雾泉能源站', brief: '派工程师占领雾泉谷的能源站。控制至少 3 座即可获胜。完好的能源站不足 3 座则失败。', obj: '占领至少 3 座能源站', cfg: { level: 1, size: 72, sea: false }, ban: ['tech', 'silo'],
     setup() { for (let i = 0; i < 2; i++) mkUnit(0, 'eng', (12 + i) * TILE + 16, (MH - 6) * TILE + 16); },
     check() { const o = G.blds.filter(b => b.type === 'oil'); return o.filter(b => b.team === 0).length >= 3 ? 'win' : o.length < 3 ? 'lose' : null; } },
-  { name: '三 · 坚守防线', brief: '敌军主力正在逼近。守住基地 10 分钟，等待援军。', obj: '坚守基地', timer: 600, cfg: { level: 2, size: 72, sea: false },
+  { name: '三 · 霜砂营地', brief: '对手正逼近霜砂营地。守住基地 10 分钟，等待远航队抵达。', obj: '坚守基地', timer: 600, cfg: { level: 2, size: 72, sea: false },
     setup() { G.teams[0].money = 9000; G.ais[1].waveT = 100; },
     check() { return G.time >= 600 ? 'win' : null; } },
-  { name: '四 · 海岛决战', brief: '全面战争。动用海陆空一切力量，摧毁敌军。', obj: '摧毁敌方所有建筑', cfg: { level: 1, size: 96, sea: true } },
-  { name: '五 · 护送', brief: '没有基地。护送补给车穿过敌占区，送到地图上方、紧挨敌军基地的前线营地，至少送到 2 辆。沿途有敌军埋伏。', obj: '护送补给车', noBase: true,
+  { name: '四 · 镜潮群岛', brief: '在镜潮群岛建设港口，调度陆海空单位，摧毁对手的建筑。', obj: '摧毁敌方所有建筑', cfg: { level: 1, size: 96, sea: true } },
+  { name: '五 · 苔谷护送', brief: '从苔谷出发，护送至少 2 辆补给车抵达地图上方的接驳站。途中会遇到拦截单位，此关无法新建基地。', obj: '护送补给车', noBase: true,
     cfg: { level: 1, size: 72, sea: false }, reach: [[0.42, 0.1]],
     setup() {
-      dropBase(0); G.ms = { delivered: 0, zone: { x: Math.round(MW * 0.42), y: Math.round(MH * 0.1), r: 3, label: '前线营地' } }; G.ais[1].waveT = 45;
+      dropBase(0); G.ms = { delivered: 0, zone: { x: Math.round(MW * 0.42), y: Math.round(MH * 0.1), r: 3, label: '接驳站' } }; G.ais[1].waveT = 45;
       const at = (fx, fy) => nearestFree(Math.round(MW * fx), Math.round(MH * fy));
       squad(0, [['truck', 3], ['ltank', 3], ['htank', 2], ['mend', 1], ['rocket', 4], ['apc', 1]], 13, MH - 9);
       for (const [fx, fy, list] of [[0.16, 0.58, [['rifle', 3], ['rocket', 2], ['ltank', 1]]], [0.32, 0.5, [['ltank', 2], ['rocket', 3]]], [0.22, 0.34, [['htank', 2], ['flame', 2], ['rifle', 2]]],
@@ -303,7 +315,7 @@ const MISSIONS = [
         const p = at(fx, fy); squad(1, list, p[0], p[1], true); guardTower(1, 'tur', p[0] + 2, p[1] - 2);
       }
     },
-    objFn() { const left = G.units.filter(u => u.type === 'truck' && u.team === 0).length; return '护送补给车到前线营地　已送达 ' + G.ms.delivered + ' / 2　途中 ' + left + ' 辆'; },
+    objFn() { const left = G.units.filter(u => u.type === 'truck' && u.team === 0).length; return '护送补给车到接驳站　已送达 ' + G.ms.delivered + ' / 2　途中 ' + left + ' 辆'; },
     check() {
       const z = G.ms.zone;
       for (const u of G.units) if (u.type === 'truck' && u.team === 0 && !u.dead && Math.hypot(utx(u) - z.x, uty(u) - z.y) <= z.r) {
@@ -312,7 +324,7 @@ const MISSIONS = [
       const alive = G.units.filter(u => u.type === 'truck' && u.team === 0 && !u.dead).length;
       return G.ms.delivered >= 2 ? 'win' : G.ms.delivered + alive < 2 ? 'lose' : null;
     } },
-  { name: '六 · 斩首', brief: '只有一支特遣小队，不能建基地。潜入敌方基地，摧毁或用工程师占领敌方建造厂。', obj: '摧毁或占领敌方建造厂', noBase: true,
+  { name: '六 · 烬岩枢纽', brief: '烬岩台地的建造枢纽封锁了通道。带领现有小队摧毁枢纽，或派工程师接管它。', obj: '摧毁或占领敌方建造厂', noBase: true,
     cfg: { level: 1, size: 56, sea: false },
     setup() {
       dropBase(0); const T = G.teams[1], ai = G.ais[1]; ai.waveT = 1e9; ai.trickle = 1; T.money = 3000;
@@ -325,7 +337,7 @@ const MISSIONS = [
       if (!G.blds.some(b => b.type === 'cy' && b.team === 1 && !b.dead)) return 'win';
       return G.units.some(u => u.team === 0 && !u.dead) || G.blds.some(b => b.team === 0 && !b.dead) ? null : 'lose';
     } },
-  { name: '七 · 限时破坏', brief: '敌方在地图各处建了 3 座导弹井，每隔几分钟就会向你发射导弹。15 分钟内摧毁全部导弹井，否则敌军将发动全面核打击。', obj: '摧毁导弹井', timer: 900,
+  { name: '七 · 停止脉冲', brief: '浮岩星的三座脉冲阵列正在超负荷运转，期间会周期性发射能量脉冲。15 分钟内摧毁全部阵列，超时则任务失败。', obj: '摧毁脉冲阵列', timer: 900,
     cfg: { level: 1, size: 72, sea: false }, reach: [[0.5, 0.5], [0.18, 0.2], [0.8, 0.8]],
     setup() {
       G.teams[0].money = 8000;
@@ -335,7 +347,7 @@ const MISSIONS = [
         squad(1, [['ltank', 1], ['rocket', 1], ['rifle', 2]], s[0] + 1, s[1] + 4, true);
       }
     },
-    objFn() { const left = Math.max(0, 900 - G.time), n = G.blds.filter(b => b.type === 'silo' && b.team === 1 && !b.dead).length; return '摧毁导弹井　剩余 ' + n + ' 座　时限 ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); },
+    objFn() { const left = Math.max(0, 900 - G.time), n = G.blds.filter(b => b.type === 'silo' && b.team === 1 && !b.dead).length; return '摧毁脉冲阵列　剩余 ' + n + ' 座　时限 ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); },
     check() { return !G.blds.some(b => b.type === 'silo' && b.team === 1 && !b.dead) ? 'win' : G.time >= 900 ? 'lose' : null; } },
 ];
 // 关卡布置用的小工具
@@ -369,16 +381,23 @@ const keys = {};
 let placing = null, targetMode = null, amoveMode = false, boxMode = false, hitPad = 0, lastTouchT = -1e9, zoom = 1;
 
 function resize() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, compact = W < 700 || H < 560, portrait = compact && W < H;
+  const dpr = Math.min(LOWMEM ? 1.5 : 2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, compact = W < 700 || H < 560, portrait = compact && W < H;
+  if (W < 50 || H < 50) return;                                     // 有些容器启动时会短暂报告 0 尺寸，先忽略，等真正的尺寸到来
   document.body.classList.toggle('compact', compact); document.body.classList.toggle('portrait', portrait);
   const side = $('side');
   VW = portrait ? W : Math.max(200, W - side.offsetWidth); VH = portrait ? H - side.offsetHeight : H;
   $('tbar').style.bottom = (portrait ? side.offsetHeight : 0) + 8 + 'px'; $('chatBox').style.bottom = (portrait ? side.offsetHeight : 0) + 58 + 'px'; $('tbar').style.maxWidth = VW - 16 + 'px';
   if (G) clampCam();
-  cv.width = VW * dpr; cv.height = VH * dpr; cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
+  const cw = Math.round(VW * dpr), ch = Math.round(VH * dpr);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }  // 重设画布尺寸会清空画面，尺寸没变就不要动
+  cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); DPR = dpr;
 }
-addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
+// 容器切全屏 / 横屏时可能连续触发很多次尺寸变化，合并成最后一次处理
+let resizeT = 0;
+const resizeSoon = () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 120); };
+addEventListener('resize', resizeSoon); addEventListener('orientationchange', () => { clearTimeout(resizeT); resizeT = setTimeout(resize, 250); });
+if (window.visualViewport) visualViewport.addEventListener('resize', resizeSoon);
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 resize();
 
@@ -474,7 +493,7 @@ function vnoise(x, y) {
 function renderTerrain() {
   const W = MW * TILE, H = MH * TILE, Q = 2, bw = W / Q, bh = H / Q, T = G.terrain;
   // 电脑上地形画到最多 2 倍分辨率，放大看也清楚；手机为了省内存保持 1 倍
-  const TS = isTouchUI() ? 1 : Math.max(1, Math.min(2, 3600 / W));
+  const TS = LOWMEM || isTouchUI() ? Math.min(1, 2400 / W) : Math.max(1, Math.min(2, 3600 / W));   // 手机上大地图的地形底图也压到 2400 像素以内
   const c = document.createElement('canvas'); c.width = W * TS | 0; c.height = H * TS | 0; const g = c.getContext('2d'); g.scale(TS, TS);
   // 第一层：逐像素算底色。水、岩石的范围在格子之间做平滑插值，再用噪声扰动出自然的岸线
   const base = document.createElement('canvas'); base.width = bw; base.height = bh; const bg = base.getContext('2d'), img = bg.createImageData(bw, bh), D = img.data, wimg = bg.createImageData(bw, bh), WD = wimg.data;
@@ -759,13 +778,12 @@ function captureBld(b, team) {
 }
 function launchNuke(team, x, y) {
   G.teams[team].nukeCharge = 0; G.nukes.push({ x, y, t: 7, team });
-  tell(team, '战术导弹已发射', 'ready'); for (const t of G.cfg.act) if (t !== team) tell(t, hostile(t, team) ? '⚠ 警告：敌方导弹来袭！快撤离红圈范围' : '盟友发射了战术导弹，注意红圈范围', 'err');
+  tell(team, '能量脉冲已释放', 'ready'); for (const t of G.cfg.act) if (t !== team) tell(t, hostile(t, team) ? '⚠ 对手的脉冲即将抵达，请撤离标记范围' : '盟友释放了能量脉冲，注意标记范围', 'err');
 }
 function detonate(n) {
   splashDamage(n.x, n.y, NUKE_R, 900, 'nuke', { team: n.team, isB: true, dead: true }, n.team, true);
-  G.fx.push({ k: 'boom', x: n.x, y: n.y, r: 150, life: 1.2, max: 1.2 });
-  for (let i = 0; i < 12; i++) { const a = Math.random() * 7, d = Math.random() * 140; G.fx.push({ k: 'boom', x: n.x + Math.cos(a) * d, y: n.y + Math.sin(a) * d, r: 30 + Math.random() * 20, life: 0.5 + Math.random() * 0.7, max: 1.2 }); }
-  G.flash = 0.8; sfx('boom');
+  G.fx.push({ k: 'pulseWave', x: n.x, y: n.y, life: 1.2, max: 1.2 });
+  sfx('ready');
 }
 function pickCrate(u, c) {
   const T = G.teams[u.team], r = Math.random(); let msg;
@@ -972,7 +990,7 @@ function separate() {
 }
 
 // ───────────────────────── 生产与建造 ─────────────────────────
-// 资金收入：采矿、油井、补给站。经济竞赛模式下这些收入会累计成积分（花掉不扣分）
+// 资金收入：采矿、能源站、补给站。经济竞赛模式下这些收入会累计成积分（花掉不扣分）
 function earn(team, amt) { G.teams[team].money += amt; if (G.cfg.mode === 'eco' && team < 4 && G.score) { const a = ally(team); G.score[a] = (G.score[a] || 0) + amt; } }
 function reqOK(T, def) { return !def.req || T.has[def.req]; }
 function advance(T, p, cost, dt, mul) {
@@ -985,7 +1003,7 @@ function updTeam(T, dt) {
   const low = T.power < T.drain;
   if (T.id < 4 && low && !T.lowPower) tell(T.id, '⚠ 电力不足，生产减速！请建造发电厂', 'err');
   T.lowPower = low;
-  if (T.has.silo) { if (!low && T.nukeCharge < 1) { T.nukeCharge = Math.min(1, T.nukeCharge + dt / NUKE_T); if (T.nukeCharge >= 1) tell(T.id, '☢ 战术导弹已就绪', 'ready'); } }
+  if (T.has.silo) { if (!low && T.nukeCharge < 1) { T.nukeCharge = Math.min(1, T.nukeCharge + dt / NUKE_T); if (T.nukeCharge >= 1) tell(T.id, '能量脉冲已就绪', 'ready'); } }
   else T.nukeCharge = 0;
   const mul = (low ? 0.4 : 1) * (facOf(T.id) === 'e' ? 1.1 : 1), b = T.prod.bld;
   if (b.type) {
@@ -1026,7 +1044,7 @@ function placeBld(T, type, tx, ty) {
   const b = mkBld(T.id, type, tx, ty);
   T.prod.bld = { type: null, progress: 0, paid: 0, ready: false };
   if (type === 'ref') { const ex = nearestFree(tx + 1, ty + b.h); mkUnit(T.id, 'harv', ex[0] * TILE + 16, ex[1] * TILE + 16); }
-  if (type === 'silo' && T.id < 4) for (const t of G.cfg.act) if (hostile(t, T.id)) tell(t, '⚠ 情报：敌方建成了导弹井！', 'err');
+  if (type === 'silo' && T.id < 4) for (const t of G.cfg.act) if (hostile(t, T.id)) tell(t, '⚠ 情报：敌方建成了脉冲阵列！', 'err');
   return b;
 }
 function startBld(T, type) { T.prod.bld = { type, progress: 0, paid: 0, ready: false }; }
@@ -1129,7 +1147,7 @@ function aiThink(T) {
       if (want > 0) for (const u of mine.filter(u => u.def.cat === 'inf' && u.type !== 'eng' && !u.wave && !u.board && u.order === 'idle' && !u.target && Math.hypot(u.x - a.x, u.y - a.y) < 12 * TILE).slice(0, want)) orderBoard(u, a);
     } else if (a.wave && cargoN(a) && (a.target || a.order === 'idle') && onLand(a)) unloadApc(a);
   }
-  // 派工程师去占中立油井和科技建筑，或者去修断桥
+  // 派工程师去占中立能源站和科技建筑，或者去修断桥
   const oils = G.blds.filter(b => b.def.cap && b.team === NEUTRAL && !b.dead).concat(G.ruins), engs = mine.filter(u => u.type === 'eng');
   if (h.bar && oils.length && engs.length < (oils.length > 3 ? 2 : 1) && !T.prod.inf.queue.includes('eng') && G.time > 150 && T.money > 1200 && Math.random() < 0.08) T.prod.inf.queue.push('eng');
   for (const e of engs) if (!e.cap && oils.length) { let bo = oils[0]; for (const o of oils) if (Math.hypot(o.x - e.x, o.y - e.y) < Math.hypot(bo.x - e.x, bo.y - e.y)) bo = o; orderCapture(e, bo); }
@@ -1367,7 +1385,7 @@ function newGame(cfg) {
     const mreach = cfg.mission != null && MISSIONS[cfg.mission].reach ? MISSIONS[cfg.mission].reach.map(([fx, fy]) => [Math.round(MW * fx), Math.round(MH * fy)]) : [];
     for (const [rx, ry] of mreach) for (let y = ry - 2; y <= ry + 2; y++) for (let x = rx - 2; x <= rx + 2; x++) if (inb(x, y) && G.terrain[y * MW + x] === 2) G.terrain[y * MW + x] = 0;   // 关卡要用的地点先清出空地
     if (!mreach.every(([x, y]) => reach(x, y))) continue;
-    // 各方基地之间要连通，油井和中立科技建筑也必须能走到
+    // 各方基地之间要连通，能源站和中立科技建筑也必须能走到
     if (act.every(t => { if (!t) return true; const b = basePos(t); return reach(b.gx, b.gy); }) && m.oil.concat(m.tech.map(([, x, y]) => [x, y])).every(([x, y]) => reach(x, y))) break;
   }
   const st = [['ltank', 0, 0], ['rifle', 1, 0], ['rifle', 2, 0], ['rifle', 1, 1]];
@@ -1386,7 +1404,7 @@ function newGame(cfg) {
   G.ms = {}; const ms = mission(); if (ms && ms.setup) ms.setup();
   renderTerrain(); goHome(); updFog();
   toast(ms ? '任务：' + ms.brief : '指挥官，先建造发电厂，再建精炼厂采矿');
-  if (!cfg.pvp) toast('你的国家：' + FAC[facOf(ME)].name + '　' + FAC[facOf(ME)].perk);
+  if (!cfg.pvp) toast('你的阵营：' + FAC[facOf(ME)].name + '　' + FAC[facOf(ME)].perk);
 }
 function eliminate(t, why) {
   if (G.dead[t]) return; G.dead[t] = true;
@@ -1520,7 +1538,7 @@ function showLobby() {
   } else lobby('已加入房间 ' + NET.code + '　' + who + '<br>等待房主开始游戏…');
 }
 function startToast() {
-  const c = G.cfg; toast('你的国家：' + FAC[facOf(ME)].name + '　' + FAC[facOf(ME)].perk);
+  const c = G.cfg; toast('你的阵营：' + FAC[facOf(ME)].name + '　' + FAC[facOf(ME)].perk);
   const who = t => TN[t] + '方' + (c.bots.includes(t) ? '(电脑)' : ''), mates = c.ally ? c.act.filter(t => t !== ME && ally(t) === ally(ME)) : [];
   toast('战斗开始！你是' + TN[ME] + '方' + (mates.length ? '，盟友：' + mates.map(who).join('、') : '') + (c.bots.length ? '；电脑：' + c.bots.map(t => TN[t]).join('、') : ''));
 }
@@ -1675,7 +1693,7 @@ function glass(c, x, y, w, h) {
   const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#d5f1ff'); g.addColorStop(0.45, '#4cc3f5'); g.addColorStop(1, '#0c4a6e');
   c.fillStyle = g; c.fillRect(x, y, w, h); c.lineWidth = 1; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeRect(x, y, w, h);
 }
-const SPR = new Map(), SS = (window.devicePixelRatio || 1) > 1.2 ? 3 : 2, BUILD_ANIM = 1.8;
+const SPR = new Map(), SS = !LOWMEM && (window.devicePixelRatio || 1) > 1.2 ? 3 : 2, BUILD_ANIM = 1.8;
 function sprite(key, w, h, draw) {
   let s = SPR.get(key);
   if (!s) { s = document.createElement('canvas'); s.width = w * SS; s.height = h * SS; const g = s.getContext('2d'); g.scale(SS, SS); g.lineCap = 'butt'; draw(g); SPR.set(key, s); }
@@ -1988,6 +2006,8 @@ function drawFlag(f) {
   const x = f.x, y = f.y - (carried ? 10 : 0), wave = Math.sin(G.time * 6 + f.team) * 2;
   c.fillStyle = '#e5e7eb'; c.fillRect(x - 1, y - 30, 2.4, 30);
   c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 1.4, y - 30); c.quadraticCurveTo(x + 11, y - 30 + wave, x + 20, y - 25); c.lineTo(x + 1.4, y - 18); c.closePath(); c.fill(); c.stroke();
+  c.save(); c.fillStyle = '#fff'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(FAC[facOf(f.team)].mark, x + 7, y - 25 + wave / 3); c.restore();
   if (carried) { c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash([3, 3]); c.beginPath(); c.arc(f.x, f.y, 18, 0, 7); c.stroke(); c.setLineDash([]); }
 }
 function hpBar(x, y, w, r) {
@@ -2053,6 +2073,7 @@ function causticTex() {
 }
 function drawWater() {
   const sc = 0.5, w = Math.ceil(VW * sc), h = Math.ceil(VH * sc);
+  if (w < 1 || h < 1 || !G.waterMask || !G.waterMask.width) return;
   if (!WC || WC.width !== w || WC.height !== h) { WC = document.createElement('canvas'); WC.width = w; WC.height = h; WCX = WC.getContext('2d'); }
   const g = WCX, z = zoom * sc; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
   g.setTransform(z, 0, 0, z, -G.cam.x * z, -G.cam.y * z);
@@ -2102,6 +2123,7 @@ function oreSprite(v) {
   });
 }
 function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]);   // 上一帧出错时可能没恢复，这里兜底
   const cam = G.cam, x0 = Math.max(0, (cam.x / TILE) | 0), y0 = Math.max(0, (cam.y / TILE) | 0), x1 = Math.min(MW - 1, ((cam.x + VW / zoom) / TILE) | 0), y1 = Math.min(MH - 1, ((cam.y + VH / zoom) / TILE) | 0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, VH);
   ctx.save(); ctx.scale(zoom, zoom); ctx.translate(-Math.round(cam.x * zoom) / zoom, -Math.round(cam.y * zoom) / zoom);
@@ -2248,18 +2270,17 @@ function render() {
     }
     else if (f.k === 'smoke') { ctx.globalAlpha = f.life / f.max * 0.45; ctx.fillStyle = '#d1d5db'; ctx.beginPath(); ctx.arc(f.x, f.y, 3 + (1 - f.life / f.max) * 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     else if (f.k === 'ring') { const k = 1 - f.life / f.max; ctx.strokeStyle = f.c; ctx.globalAlpha = 1 - k; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, 4 + 12 * (1 - k), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (f.k === 'pulseWave') { const k = 1 - f.life / f.max; ctx.strokeStyle = '#67e8f9'; ctx.globalAlpha = 1 - k; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, 8 + k * NUKE_R, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   }
   drawClouds(cam);
   ctx.imageSmoothingEnabled = true; ctx.drawImage(G.fogC, 0, 0, MW, MH, 0, 0, MW * TILE, MH * TILE);
   for (const n of G.nukes) {
-    const k = (G.time * 2) % 1, my = n.y - n.t * 420;
-    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(n.x, n.y, NUKE_R, 0, 7); ctx.stroke();
+    const k = (G.time * 2) % 1;
+    ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(n.x, n.y, NUKE_R, 0, 7); ctx.stroke();
     ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(n.x, n.y, NUKE_R * k, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.fillStyle = '#f97316'; ctx.fillRect(n.x - 2, my - 38, 4, 14); ctx.fillStyle = '#e5e7eb'; ctx.fillRect(n.x - 3.5, my - 24, 7, 24);
-    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(n.x - 3.5, my); ctx.lineTo(n.x + 3.5, my); ctx.lineTo(n.x, my + 9); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(Math.ceil(n.t), n.x, n.y); ctx.textAlign = 'left';
   }
-  if (targetMode && mouse.onCanvas) { ctx.fillStyle = 'rgba(239,68,68,.18)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mouse.wx, mouse.wy, NUKE_R, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (targetMode && mouse.onCanvas) { ctx.fillStyle = 'rgba(103,232,249,.18)'; ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mouse.wx, mouse.wy, NUKE_R, 0, 7); ctx.fill(); ctx.stroke(); }
   if (placing && mouse.onCanvas) {
     const d = BD[placing], tx = ((mouse.wx / TILE) | 0) - (d.w >> 1), ty = ((mouse.wy / TILE) | 0) - (d.h >> 1), ok = canPlace(ME, placing, tx, ty);
     ctx.globalAlpha = 0.6; drawBld(ctx, { tx, ty, w: d.w, h: d.h, team: ME, type: placing, tAngle: -0.6 }); ctx.globalAlpha = 1;
@@ -2337,8 +2358,8 @@ mkBtn($('sBtns'), 'sup', 'nuke');
 function btnClick(r) {
   if (!G || G.over) return; const T = G.teams[ME];
   if (r.kind === 'sup') {
-    if (!T.has.silo) { toast('需要先建造：导弹井'); sfx('err'); }
-    else if (T.nukeCharge < 1) { toast('导弹充能中 ' + Math.floor(T.nukeCharge * 100) + '%'); sfx('err'); }
+    if (!T.has.silo) { toast('需要先建造：脉冲阵列'); sfx('err'); }
+    else if (T.nukeCharge < 1) { toast('脉冲充能中 ' + Math.floor(T.nukeCharge * 100) + '%'); sfx('err'); }
     else { targetMode = 'nuke'; placing = null; amoveMode = false; if (isTouchUI()) aimAt(VW / 2, VH / 2, false); toast('选择打击目标（' + (isTouchUI() ? '拖动选择，再点「确认打击」' : '左键确认，右键取消') + '）'); sfx('click'); }
     return;
   }
@@ -2348,7 +2369,7 @@ function btnClick(r) {
     else if (p.type) { toast(p.type === r.type ? '正在建造中…' : '同一时间只能建造一座建筑'); sfx('err'); }
     else if (!T.has.cy) { toast('没有建造厂，无法建造'); sfx('err'); }
     else if (!reqOK(T, r.def)) { toast('需要先建造：' + BD[r.def.req].name); sfx('err'); }
-    else if (r.type === 'silo' && T.has.silo) { toast('导弹井只能拥有一座'); sfx('err'); }
+    else if (r.type === 'silo' && T.has.silo) { toast('脉冲阵列只能拥有一座'); sfx('err'); }
     else { act({ t: 'build', type: r.type }); sfx('click'); }
   } else {
     if (!T.has[r.def.from]) { toast('需要先建造：' + BD[r.def.from].name); sfx('err'); return; }
@@ -2370,7 +2391,8 @@ function updSidebar() {
   $('money').textContent = '$' + Math.floor(T.money);
   const pw = $('power'); pw.textContent = (T.lowPower ? '⚠ ' : '⚡ ') + '电力 ' + T.drain + ' / ' + T.power; pw.className = T.lowPower ? 'low' : '';
   updTouchBar();
-  $('facTag').textContent = '★ ' + FAC[facOf(ME)].name + ' · ' + TN[ME] + '方';
+  const faction = FAC[facOf(ME)];
+  $('facTag').textContent = faction.mark + ' ' + faction.name + ' · ' + TN[ME] + '方';
   const compactUI = document.body.classList.contains('compact'), tabEls = document.querySelectorAll('#tabs button');
   tabEls[0].classList.toggle('rdy', !!T.prod.bld.ready); ['inf', 'veh'].forEach((q, i) => tabEls[i + 1].classList.toggle('rdy', T.prod[q].queue.length > 0)); tabEls[3].classList.toggle('rdy', T.prod.sea.queue.length + T.prod.air.queue.length > 0 || T.nukeCharge >= 1);
   $('tSea').style.display = G.cfg.sea && !banned('yard') ? '' : 'none'; $('tAir').style.display = banned('air') ? 'none' : '';
@@ -2682,9 +2704,37 @@ function loop(ts) {
   lastSim = performance.now();
   if (NET.role === 'guest') guestFrame(dt);
   else if ((!paused || G.cfg.pvp) && !G.over) { acc += dt; while (acc >= DT) { tick(DT); acc -= DT; } }
-  render(); updSidebar(); if (frame++ % 5 === 0) renderMini();
+  if (VW < 2 || VH < 2 || !cv.width) { resize(); return; }
+  try { render(); } catch (e) { diagErr('绘制', e); try { ctx.restore(); } catch (x) {} }
+  try { updSidebar(); } catch (e) { diagErr('侧边栏', e); }
+  if (frame++ % 5 === 0) { try { renderMini(); } catch (e) { diagErr('小地图', e); } }
 }
 requestAnimationFrame(loop);
+// 画布被系统回收（低内存、切后台）后，地形和贴图缓存会变成空白：重新生成
+function rebuildGfx(why) {
+  diagErr('', '重建画面缓存：' + why); SPR.clear(); WC = null;
+  try { if (G) { renderTerrain(); updFog(); } resize(); } catch (e) { diagErr('重建', e); }
+}
+cv.addEventListener('contextlost', () => diagErr('', '主画布被系统回收'));
+cv.addEventListener('contextrestored', () => rebuildGfx('主画布已恢复'));
+// 定期抽查地形底图是否还在（某些手机切后台回来后离屏画布会被清空）
+function gfxHealthy() {
+  try { if (!G || !G.terrainC) return true; const p = G.terrainCtx.getImageData(5, 5, 1, 1).data; return p[3] > 0; } catch (e) { return true; }
+}
+setInterval(() => { if (G && !document.hidden && !gfxHealthy()) rebuildGfx("地形底图丢失"); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { if (G && !gfxHealthy()) rebuildGfx('切回前台后地形丢失'); resize(); }, 300); });
+// 诊断面板：连点标题 5 次，或网址加 ?debug=1（会多一个「诊」按钮，游戏中也能打开）
+function showDiag() {
+  let el = $('diag');
+  if (!el) { el = document.createElement('div'); el.id = 'diag'; el.style.cssText = 'position:fixed;inset:8px;z-index:99999;background:rgba(10,12,16,.96);color:#e5e7eb;font:12px/1.5 monospace;padding:10px;border:1px solid #4b5563;border-radius:8px;overflow:auto;user-select:text;-webkit-user-select:text;white-space:pre-wrap;touch-action:pan-y'; document.body.appendChild(el); }
+  const info = { 版本: document.title, UA: navigator.userAgent, 设备像素比: window.devicePixelRatio, 低内存模式: LOWMEM, 窗口: innerWidth + '×' + innerHeight, 画面: VW + '×' + VH, 画布: cv.width + '×' + cv.height, DPR, 贴图倍率: SS, 贴图缓存: SPR.size,
+    地图: G ? MW + '×' + MH : '-', 地形底图: G && G.terrainC ? G.terrainC.width + '×' + G.terrainC.height : '-', 地形正常: gfxHealthy(), 触屏: isTouchUI() };
+  el.textContent = '诊断信息（可长按复制，发给开发者）\n\n' + Object.entries(info).map(([k, v]) => k + '：' + v).join('\n') + '\n\n最近报错（' + DIAG.errs.length + '）：\n' +
+    (DIAG.errs.length ? DIAG.errs.map(e => '[' + new Date(e.t).toLocaleTimeString() + (e.n > 1 ? ' ×' + e.n : '') + '] ' + e.msg).join('\n\n') : '（无）');
+  const b = document.createElement('button'); b.textContent = '关闭'; b.style.cssText = 'position:sticky;top:0;float:right;padding:6px 14px;font-size:14px'; b.onclick = () => el.remove(); el.prepend(b);
+}
+{ let n = 0, t = 0; const h = document.querySelector('#overlay h1'); if (h) h.addEventListener('click', () => { const now = Date.now(); n = now - t < 600 ? n + 1 : 1; t = now; if (n >= 5) { n = 0; showDiag(); } }); }
+if (/[?&]debug=1/.test(location.search)) { const b = document.createElement('button'); b.textContent = '诊'; b.style.cssText = 'position:fixed;left:6px;top:40%;z-index:99998;width:34px;height:34px;border-radius:17px;opacity:.6'; b.onclick = showDiag; document.body.appendChild(b); }
 // 房主切到后台时浏览器会停掉动画帧，用定时器兜底让联机对局继续跑
 let lastSim = performance.now();
 setInterval(() => {
@@ -2696,8 +2746,8 @@ setInterval(() => {
 const menu = { size: 72, sea: false, mode: 'ffa', bots: 0, botLv: 1, fac: 'n', gm: 'dom', cash: 5000 };
 const GM_DESC = { dom: '摧毁敌方所有建筑获胜', koth: '地图上有 3 个据点，派地面部队驻守占领，积分先到 ' + KOTH_WIN + ' 的一方获胜（摧毁对方也算赢）', surv: '只限单机：没有敌方基地，坚持抵挡 ' + SURV_N + ' 波越来越强的敌军',
   ctf: '每方基地旁有一面旗。派地面部队碰到敌方旗帜即可扛起，扛回自家旗台得 1 分，先得 ' + CTF_WIN + ' 分获胜（摧毁对方也算赢）',
-  eco: '采矿、油井、补给站带来的收入累计计分，花掉不扣分。先累计到 $' + ECO_WIN + ' 获胜，可以袭击对方采矿车拖慢对手' };
-function menuDesc() { const f = FAC[menu.fac]; $('facDesc').textContent = f ? f.perk + '｜专属：' + f.units : '开局时随机分配一个国家'; $('gmDesc').textContent = GM_DESC[menu.gm]; }
+  eco: '采矿、能源站、补给站带来的收入累计计分，花掉不扣分。先累计到 $' + ECO_WIN + ' 获胜，可以袭击对方采矿车拖慢对手' };
+function menuDesc() { const f = FAC[menu.fac]; $('facDesc').textContent = f ? f.perk + '｜专属：' + f.units : '开局时随机分配一个阵营'; $('gmDesc').textContent = GM_DESC[menu.gm]; }
 const pickBtn = (sel, key, conv) => document.querySelectorAll('#overlay [' + sel + ']').forEach(b => b.onclick = () => { menu[key] = conv(b.getAttribute(sel)); document.querySelectorAll('#overlay [' + sel + ']').forEach(o => o.classList.toggle('sel', o === b)); menuDesc(); if (key === 'fac' && NET.role === 'guest') netSend({ t: 'fac', f: menu.fac }); showLobby(); });
 pickBtn('data-fac', 'fac', v => v); pickBtn('data-gm', 'gm', v => v); pickBtn('data-cash', 'cash', v => +v); menuDesc();
 const soloFacs = () => [0, 1, 2, 3].map(t => facPick(t === 0 ? menu.fac : '?'));
